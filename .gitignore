@@ -1,0 +1,48 @@
+# Segredos: o .env vai só no ZIP da entrega. O .env-example (nomes sem valores) é versionado.
+.env
+*.env
+!.env-example
+
+# Slides das aulas: material dos professores, ficam só no disco. O índice (nosso) é versionado.
+aulas/*
+!aulas/README.md
+
+# Bancos locais (o SQLite do controlador é gerado; o PostgreSQL vive em volume do Docker)
+*.db
+*.sqlite3
+*.db-journal
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# LaTeX: arquivos de build (o PDF final do relatório continua versionado)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+relatorio/**/*.log
+
+# Entrega individual (ZIP com .env): nunca no repositório
+*.zip
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

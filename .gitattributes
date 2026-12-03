@@ -1,0 +1,10 @@
+# Texto sempre com LF no repositório, mesmo num checkout no Windows: scripts e arquivos de configuração
+# rodam dentro de contêineres Linux, e um CRLF quebra shell scripts e entrypoints.
+* text=auto eol=lf
+
+# Binários: sem conversão de fim de linha nem diff textual
+*.pdf binary
+*.png binary
+*.jpg binary
+*.db binary
+*.sqlite3 binary

@@ -1,0 +1,61 @@
+# Requisitos
+
+Rastreabilidade do enunciado ([`relatorio/enunciado.pdf`](../relatorio/enunciado.pdf)): cada exigência vira um
+requisito com **como verificar** e **situação**. Antes de fechar uma fase ou preparar a entrega, confira esta lista;
+na entrega, todos os RE têm de estar *atendidos*. A fase em que cada um é feito está em [`roadmap.md`](roadmap.md),
+e o que falta em [`pendencias.md`](pendencias.md).
+
+Situação: *pendente*, *parcial*, *atendido (data; como foi verificado)*, *em aberto* (depende de decisão).
+
+## Requisitos do enunciado (RE)
+
+| ID | Requisito | Origem | Como verificar | Situação |
+|---|---|---|---|---|
+| RE01 | Controlador simulado: os dados a transmitir ficam num banco **SQLite** | §2 | DDL em `sql/`; `sqlite3` no volume do controlador mostra as linhas geradas | pendente |
+| RE02 | Um script Python lê o SQLite e usa **obrigatoriamente o HTTPie** para as requisições à API | §2 | o envio chama o executável `http`; logs do controlador mostram as chamadas; teste no PC com processo falso | pendente |
+| RE03 | *(opcional)* Faker em script Python popula o SQLite com dados fictícios | §2 | gerador com Faker; contagem de linhas depois da geração | pendente |
+| RE04 | API REST em **Python com Flask** recebe, processa e armazena os dados enviados pelo controlador | §2 | ponta a ponta: a leitura enviada aparece no PostgreSQL | pendente |
+| RE05 | Banco da aplicação relacional, preferencialmente **PostgreSQL** | §2 | serviço `db` com PostgreSQL; DDL em `sql/` | pendente |
+| RE06 | O SQLite é usado **localmente no contêiner do controlador** | §2 | o arquivo fica num volume só do controlador; nenhum outro serviço o acessa | pendente |
+| RE07 | **Docker Compose** com no mínimo três contêineres: controlador, API e banco | §2 | `docker compose ps` mostra os serviços rodando e saudáveis | pendente |
+| RE08 | **API Key obrigatória** nas requisições à API REST | §2 | sem chave ou com chave errada → 401; com a chave → 2xx (testes no PC e HTTPie) | pendente |
+| RE09 | *(a critério do grupo)* autenticação por usuário e controle de acesso | §2 | conforme a decisão D3 ([`decisoes.md`](decisoes.md#em-aberto)) | em aberto |
+| RE10 | Um **único repositório GitHub** | §3 | URL do repositório no relatório | pendente |
+| RE11 | Uma **subpasta por aplicação** com código-fonte, `Dockerfile`, `requirements.txt` e demais configurações e dependências | §3 | `api/` e `controlador/` com os três itens; cada imagem é construída só com o conteúdo da própria pasta | pendente |
+| RE12 | Uma **subpasta de SQLs**, com um arquivo de criação da estrutura de **cada banco** utilizado | §3 | `sql/` com um arquivo para o PostgreSQL e um para o SQLite; ambos rodam limpos num banco vazio | pendente |
+| RE13 | Na raiz: `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares de execução | §3 | `git ls-files` na raiz | pendente |
+| RE14 | `README.md` descreve o sistema, as tecnologias e como reproduzir a execução, com **exemplos de requisições HTTPie** | §3 | reprodução limpa seguindo só o README; cada exemplo HTTPie roda e dá o resultado descrito | pendente |
+| RE15 | `.env-example` contém **apenas os nomes** das variáveis, com valores em branco (ex.: `API_KEY=`) | §3 | toda linha não comentada termina em `=` | pendente |
+| RE16 | **Sem `.env` e sem credenciais reais** no GitHub | §3 | conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git) antes de todo push | pendente |
+| RE17 | ZIP **individual** `Nome_Completo_Do_Aluno.zip` com o `.env` preenchido e o relatório PDF | §4 | conferência antes do envio | pendente |
+| RE18 | Relatório PDF com **no máximo cinco páginas** | §4 | `pdfinfo` (Git Bash) | pendente |
+| RE19 | Relatório: link para o repositório GitHub e descrição do sistema | §4 | leitura do PDF | pendente |
+| RE20 | Relatório: **MER** dos bancos utilizados (PostgreSQL e SQLite) | §4 | coincide com `sql/` e `banco.md` (Fase 1) | pendente |
+| RE21 | Relatório: **diagrama de arquitetura** com aplicações, contêineres, bancos, interfaces e protocolos de comunicação | §4 | coincide com [`arquitetura.md`](arquitetura.md) e com o `docker-compose.yml` | pendente |
+| RE22 | Relatório: **endpoints** (métodos HTTP, finalidades, autenticação) e o **fluxo de armazenamento local e transmissão** do controlador | §4 | coincide com `api.md` (Fase 1) e com o código do controlador | pendente |
+| RE23 | O **mesmo PDF** (nome e conteúdo) em todos os ZIPs, com o nome `Trabalho_Pratico_Fundamentos_Piloto_A_NUSP1_NUSP2_NUSP3.pdf` e os NUSPs na mesma ordem | §4 | hash do PDF igual entre os integrantes; nome conferido ([`relatorio/README.md`](../relatorio/README.md)) | pendente |
+
+## Não funcionais (RNF)
+
+| ID | Requisito | Meta | Como medir |
+|---|---|---|---|
+| RNF01 | **Reprodutibilidade**: clone limpo + `.env` preenchido a partir do `.env-example` + um comando sobem tudo | nenhum passo fora do README | reprodução limpa numa pasta nova, com os volumes apagados |
+| RNF02 | **Ordem de subida**: a API só atende com o banco pronto; o controlador começa a enviar com a API pronta | subida do zero sem erro, 3 vezes seguidas | `healthcheck` + `depends_on` por saúde; logs |
+| RNF03 | **Entrega confiável**: nenhuma leitura perdida ou duplicada se a API cair e voltar | linhas no PostgreSQL = linhas marcadas como enviadas no SQLite | derrubar a API, deixar o controlador gerar, religar, comparar as contagens |
+| RNF04 | **Segurança**: SQL sempre parametrizado; chave comparada com `compare_digest`; chave e senhas só por variável de ambiente; portas publicadas só em `127.0.0.1` | nenhuma ocorrência fora do padrão | revisão de código, testes de autenticação, `docker compose ps` |
+| RNF05 | **Erros padronizados**: corpo `{"erro": "..."}` com o código HTTP correto (400, 401, 403, 404, 409) | todas as rotas | testes |
+| RNF06 | **Documentação** coerente: README, `api.md` e o código descrevem as mesmas rotas | nenhuma divergência | conferência na Fase 6 |
+
+## Critérios de avaliação (enunciado §5)
+
+| Critério | Onde se atende |
+|---|---|
+| Integração | RE04, RE07, RNF02, RNF03 |
+| Arquitetura | RE21, [`arquitetura.md`](arquitetura.md) |
+| Bancos de dados | RE05, RE06, RE12, RE20 |
+| API REST | RE04, RE22, RNF05, `api.md` |
+| Uso da chave de API | RE08, RNF04 |
+| Simulação do controlador | RE01, RE02, RE03, RE06, RNF03 |
+| Conteinerização | RE07, RE11 |
+| Documentação | RE13, RE14, RE15, RE19–RE22, RNF06 |
+| Reprodutibilidade | RE14, RE15, RNF01 |

@@ -1,0 +1,78 @@
+# Desenvolvimento
+
+Como o grupo trabalha neste repositório: regras de documentação, git, ambiente e comandos. A fase atual está em
+[`estado.md`](estado.md) e o que falta em [`pendencias.md`](pendencias.md).
+
+## Como trabalhamos
+
+- **Documentação nunca atrás do código.** Mudou algo em relação ao plano (roadmap, arquitetura, contrato, esquema,
+  requisitos)? Atualize na mesma tarefa todos os documentos afetados e registre a mudança e o porquê em
+  [`decisoes.md`](decisoes.md).
+- **Registro de etapa:** [`estado.md`](estado.md) é o único lugar que diz em que fase o trabalho está. Ao fim de cada
+  tarefa, atualize a fase atual, o que foi feito e **como foi verificado** (níveis definidos lá: testes no PC,
+  integração, ponta a ponta, reprodução limpa), com uma entrada datada no diário. Não declare "ponta a ponta" o que
+  só passou no pytest.
+- **Lista do que falta:** [`pendencias.md`](pendencias.md) é a única lista de pendências; não as repita em outro
+  arquivo. Ao fim de toda tarefa:
+  - marque como `[x]` o que ficou pronto e mova para "Concluído" (no topo), com a data e como foi verificado;
+  - acrescente na seção certa o que surgiu;
+  - ajuste os itens que mudaram de escopo.
+
+  Um item só é concluído quando o critério dele foi cumprido.
+- **Contrato e esquema:** `api.md` é a fonte única das rotas, payloads, códigos e autenticação; muda no mesmo commit
+  que o código da API **e** do controlador. Os DDLs em `sql/` são a fonte única do esquema; `banco.md` os descreve e
+  traz o MER. Se código e documento divergirem, aponte a divergência em vez de escolher um lado em silêncio.
+- **Enunciado primeiro:** antes de fechar uma fase ou preparar a entrega, confira [`requisitos.md`](requisitos.md).
+  Requisito do enunciado em conflito com `docs/` ou com o código: aponte o conflito antes de seguir.
+- **Aulas:** antes de escrever rotas Flask, API Key, DAO/SQL, Dockerfile ou Compose, leia o slide indicado em
+  [`aulas/README.md`](../aulas/README.md) e siga o padrão dele. Onde o slide não cobre, decida e registre em
+  [`decisoes.md`](decisoes.md).
+- **Segredos:** nunca versione `.env`, senha, chave de API ou o ZIP da entrega. O `.env-example` tem **só os nomes**
+  das variáveis, com valor em branco (`API_KEY=`), como exige o enunciado.
+- **Testes:** lógica pura (validação, regras do controlador, montagem do comando HTTPie, mapeamento de erros) tem
+  testes no PC. Ao mudá-la, rode os testes e acrescente casos.
+- **Estilo:** código Python em português (identificadores, docstrings, mensagens), como na tarefa python sql e no
+  projeto integrativo; PEP 8; SQL sempre parametrizado, nunca montado com f-string. Documentação em pt-BR.
+
+## Git
+
+- Branch única `main`.
+- Mensagens em pt-BR: assunto `Área: o que mudou` (sem prefixos do tipo `feat:` e sem ponto final), corpo com o quê
+  e o porquê, terminando com um parágrafo **"Verificado: …"**.
+- Um commit por tarefa concluída e verificada: código, docs, `estado.md` e `pendencias.md` juntos.
+- **Antes de todo push**, confira que nenhum `.env` entrou no histórico (a busca tem de voltar vazia):
+  ```
+  git log --all --name-only --format= | Select-String -Pattern '(^|/)\.env$'
+  ```
+- Arquivos de texto com fim de linha LF (`.gitattributes`). Ao editar por script, preserve-o (em Python,
+  `open(..., newline="")`; `Path.write_text` grava CRLF no Windows). Confira com `git ls-files --eol`.
+
+## Ambiente
+
+Desenvolvimento no Windows 11 (PowerShell), com Docker Desktop (Compose v2+) e [uv](https://docs.astral.sh/uv/).
+Não é preciso instalar Python, PostgreSQL nem HTTPie à parte: o uv baixa o Python 3.12 e as dependências, e o
+PostgreSQL roda em contêiner.
+
+| Serviço | Dentro da rede do Compose | No host |
+|---|---|---|
+| API | `http://api:5000` | `http://127.0.0.1:5000` |
+| PostgreSQL | `db:5432` | `127.0.0.1:5433` |
+
+- **PostgreSQL na 5433 do host:** um PostgreSQL instalado na máquina ocupa a porta padrão 5432 (é o caso da máquina
+  de desenvolvimento). Ao conectar do host (testes de integração, `psql`), use a 5433, senão a conexão vai para o
+  banco local.
+- **API na 5000 do host:** a 8080 usada no slide estava ocupada na máquina de desenvolvimento.
+- Portas publicadas só em `127.0.0.1`: nada fica exposto na rede local.
+- **HTTPie no host:** `uv run http …` (grupo `dev`). No contêiner do controlador ele vem do `requirements.txt`.
+
+## Python com uv
+
+O uv gerencia o ambiente de desenvolvimento no host: `pyproject.toml` e `uv.lock` na raiz, `.venv` local. Os
+contêineres **não** usam uv: instalam pelo `requirements.txt` de cada aplicação, gerado do `uv.lock`, para que as
+versões sejam as mesmas do host. Python **3.12** nos dois lados (`.python-version` e `python:3.12-slim`).
+
+*Comandos detalhados na Fase 1, quando o `pyproject.toml` existir.*
+
+## Docker Compose
+
+*Preenchido na Fase 2:* subir, parar, logs, apagar os volumes, conferir os dados.

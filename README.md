@@ -1,0 +1,64 @@
+# Monitoramento de idosos em ILPI — integração de sistemas
+
+Trabalho prático de **Fundamentos de Software e Arquitetura** (0323225, PSI, Escola Politécnica da USP). É um
+ecossistema de software ligado ao projeto integrativo do grupo, uma rede de sensores para monitoramento não invasivo
+de idosos em ILPIs (Instituições de Longa Permanência para Idosos).
+
+Um **controlador simulado** faz o papel do hub do quarto:
+1. gera leituras de portas, presença e temperatura, e alertas;
+2. guarda o que gera num **SQLite** local;
+3. envia tudo, com o **HTTPie**, para uma **API REST em Flask**, que valida a **chave de API** e grava no
+   **PostgreSQL**.
+
+Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
+
+```
+┌──────────────────────┐   HTTPie: POST /leituras     ┌──────────────────────┐   SQL    ┌──────────────┐
+│ controlador          │   cabeçalho X-API-Key        │ api                  │ ───────► │ db           │
+│ gerador → SQLite     │ ───────────────────────────► │ Flask                │          │ PostgreSQL   │
+│ (outbox) → envio     │   HTTP/JSON                  │ valida, grava, lista │          │              │
+└──────────────────────┘                              └──────────────────────┘          └──────────────┘
+```
+
+> **Em construção.** A estrutura e o plano estão prontos; o código começa na Fase 1. Em que etapa estamos:
+> [`docs/estado.md`](docs/estado.md). O que falta: [`docs/pendencias.md`](docs/pendencias.md).
+
+## Estrutura
+
+```
+.
+├── api/                 aplicação servidora Flask: código, Dockerfile, requirements.txt      (Fase 1/2)
+├── controlador/         controlador simulado: SQLite, gerador, envio com HTTPie              (Fase 1/2)
+├── sql/                 criação da estrutura de cada banco (PostgreSQL e SQLite)             (Fase 1)
+├── docs/                documentação de acompanhamento (estado, pendências, decisões, ...)
+├── relatorio/           enunciado, índice da entrega e relatório
+├── aulas/               slides da disciplina (fora do git); índice em aulas/README.md
+├── docker-compose.yml   os três contêineres                                                  (Fase 2)
+└── .env-example         nomes das variáveis de ambiente, sem valores                         (Fase 2)
+```
+
+## Tecnologias
+
+*A preencher na Fase 6.* Previstas: Python 3.12, Flask, PostgreSQL, SQLite, HTTPie, Faker, Docker Compose, uv
+(desenvolvimento).
+
+## Como reproduzir
+
+*A preencher na Fase 6:* pré-requisitos, `.env` a partir do `.env-example`, `docker compose up --build`, como
+conferir que os dados chegaram.
+
+## Exemplos de requisições HTTPie
+
+*A preencher na Fase 6*, a partir do contrato em `docs/api.md` (Fase 1).
+
+## Documentação
+
+- [`docs/estado.md`](docs/estado.md): em que etapa estamos e como cada coisa foi verificada.
+- [`docs/pendencias.md`](docs/pendencias.md): o que falta fazer.
+- [`docs/roadmap.md`](docs/roadmap.md): o plano em fases.
+- [`docs/arquitetura.md`](docs/arquitetura.md): componentes, contêineres, protocolos e fluxo do controlador.
+- [`docs/requisitos.md`](docs/requisitos.md): o enunciado como lista verificável.
+- [`docs/decisoes.md`](docs/decisoes.md): decisões vigentes e em aberto, com o porquê.
+- [`docs/desenvolvimento.md`](docs/desenvolvimento.md): como o grupo trabalha: regras, git, ambiente e comandos.
+- [`relatorio/README.md`](relatorio/README.md): enunciado, entrega e equipe.
+- [`aulas/README.md`](aulas/README.md): índice dos slides e onde cada um se aplica.
