@@ -112,6 +112,11 @@ Para conferir que um teste pega o defeito que diz pegar, **plante o erro** numa 
 
 ## Docker Compose
 
+**Scripts auxiliares da raiz** (Python 3.10+, só a biblioteca padrão): `python subir.py` (cria o `.env` com valores
+aleatórios se ele faltar, sobe tudo com `--wait`; `--do-zero` apaga os volumes antes), `python demonstrar.py` (roteiro
+da API com o HTTPie de dentro do contêiner `controlador-101`, com o código esperado de cada passo) e
+`python conferir.py` (compara o SQLite de cada controlador com o PostgreSQL, item por item).
+
 **Primeira vez:** crie o `.env` a partir do `.env-example` e preencha os quatro obrigatórios: `API_KEY`,
 `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`. Recomendado também: `API_KEY_CONTROLADOR` e `API_KEY_CONSULTA`
 (papéis em [`api.md`](api.md#autenticação); diferentes entre si). Cada chave pode ser qualquer texto longo
@@ -160,3 +165,12 @@ banco do Compose sem mexer nos dados:
 $env:TESTE_DATABASE_URL = "postgresql://$($envs.POSTGRES_USER):$($envs.POSTGRES_PASSWORD)@127.0.0.1:5433/$($envs.POSTGRES_DB)"
 uv run pytest
 ```
+
+## Relatório
+
+Fonte em LaTeX (`relatorio/relatorio.tex`), compilada com o MiKTeX; até 5 páginas. As figuras saem dos documentos:
+- o MER, dos DDLs de `sql/`: `python relatorio/gerar_mer.py`;
+- a arquitetura, do Mermaid de [`arquitetura.md`](arquitetura.md): `python relatorio/exportar_figura.py`, e abrir a
+  página que ele indica no navegador.
+
+Detalhes e o que preencher antes da entrega: [`relatorio/README.md`](../relatorio/README.md).

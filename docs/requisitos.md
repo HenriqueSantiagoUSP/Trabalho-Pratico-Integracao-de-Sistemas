@@ -23,28 +23,28 @@ Situação: *pendente*, *parcial*, *atendido (data; como foi verificado)*, *em a
 | RE10 | Um **único repositório GitHub** | §3 | URL do repositório no relatório | pendente |
 | RE11 | Uma **subpasta por aplicação** com código-fonte, `Dockerfile`, `requirements.txt` e demais configurações e dependências | §3 | `api/` e `controlador/` com os três itens; cada imagem é construída só com o conteúdo da própria pasta | atendido (2026-12-03): `build: ./api` e `build: ./controlador` |
 | RE12 | Uma **subpasta de SQLs**, com um arquivo de criação da estrutura de **cada banco** utilizado | §3 | `sql/` com um arquivo para o PostgreSQL e um para o SQLite; ambos rodam limpos num banco vazio | atendido (2026-12-03): `sql/api_postgres.sql` e `sql/controlador_sqlite.sql`, testados duas vezes seguidas (testes no PC e integração) |
-| RE13 | Na raiz: `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares de execução | §3 | `git ls-files` na raiz | parcial: `docker-compose.yml`, `README.md` e `.env-example` (2026-12-03); faltam os scripts auxiliares (Fase 6) |
-| RE14 | `README.md` descreve o sistema, as tecnologias e como reproduzir a execução, com **exemplos de requisições HTTPie** | §3 | reprodução limpa seguindo só o README; cada exemplo HTTPie roda e dá o resultado descrito | pendente |
+| RE13 | Na raiz: `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares de execução | §3 | `git ls-files` na raiz | atendido (2026-12-04): `docker-compose.yml`, `README.md`, `.env-example` e os scripts `subir.py`, `demonstrar.py` e `conferir.py` |
+| RE14 | `README.md` descreve o sistema, as tecnologias e como reproduzir a execução, com **exemplos de requisições HTTPie** | §3 | reprodução limpa seguindo só o README; cada exemplo HTTPie roda e dá o resultado descrito | atendido (2026-12-04): cada exemplo rodado contra o Compose; clone novo com `subir.py`, `demonstrar.py` (16 passos) e `conferir.py` |
 | RE15 | `.env-example` contém **apenas os nomes** das variáveis, com valores em branco (ex.: `API_KEY=`) | §3 | toda linha não comentada termina em `=` | atendido (2026-12-03): `API_KEY=`, `POSTGRES_DB=`, `POSTGRES_USER=`, `POSTGRES_PASSWORD=` |
 | RE16 | **Sem `.env` e sem credenciais reais** no GitHub | §3 | conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git) antes de todo push | pendente |
 | RE17 | ZIP **individual** `Nome_Completo_Do_Aluno.zip` com o `.env` preenchido e o relatório PDF | §4 | conferência antes do envio | pendente |
-| RE18 | Relatório PDF com **no máximo cinco páginas** | §4 | `pdfinfo` (Git Bash) | pendente |
-| RE19 | Relatório: link para o repositório GitHub e descrição do sistema | §4 | leitura do PDF | pendente |
-| RE20 | Relatório: **MER** dos bancos utilizados (PostgreSQL e SQLite) | §4 | coincide com `sql/` e [`banco.md`](banco.md) | parcial: MER pronto em `banco.md`; falta levar ao relatório |
-| RE21 | Relatório: **diagrama de arquitetura** com aplicações, contêineres, bancos, interfaces e protocolos de comunicação | §4 | coincide com [`arquitetura.md`](arquitetura.md) e com o `docker-compose.yml` | pendente |
-| RE22 | Relatório: **endpoints** (métodos HTTP, finalidades, autenticação) e o **fluxo de armazenamento local e transmissão** do controlador | §4 | coincide com [`api.md`](api.md) e com o código do controlador | pendente |
+| RE18 | Relatório PDF com **no máximo cinco páginas** | §4 | `pdfinfo` (Git Bash) | atendido (2026-12-04): 4 páginas; conferir de novo no PDF final |
+| RE19 | Relatório: link para o repositório GitHub e descrição do sistema | §4 | leitura do PDF | parcial: descrição pronta; falta o link (macro `\repositorio` em `relatorio/relatorio.tex`) |
+| RE20 | Relatório: **MER** dos bancos utilizados (PostgreSQL e SQLite) | §4 | coincide com `sql/` e [`banco.md`](banco.md) | atendido (2026-12-04): MER dos dois bancos no relatório, gerado dos DDLs |
+| RE21 | Relatório: **diagrama de arquitetura** com aplicações, contêineres, bancos, interfaces e protocolos de comunicação | §4 | coincide com [`arquitetura.md`](arquitetura.md) e com o `docker-compose.yml` | atendido (2026-12-04): figura exportada do Mermaid de `arquitetura.md` |
+| RE22 | Relatório: **endpoints** (métodos HTTP, finalidades, autenticação) e o **fluxo de armazenamento local e transmissão** do controlador | §4 | coincide com [`api.md`](api.md) e com o código do controlador | atendido (2026-12-04): seções 4 e 5 do relatório |
 | RE23 | O **mesmo PDF** (nome e conteúdo) em todos os ZIPs, com o nome `Trabalho_Pratico_Fundamentos_Piloto_A_NUSP1_NUSP2_NUSP3.pdf` e os NUSPs na mesma ordem | §4 | hash do PDF igual entre os integrantes; nome conferido ([`relatorio/README.md`](../relatorio/README.md)) | pendente |
 
 ## Não funcionais (RNF)
 
 | ID | Requisito | Meta | Como medir | Situação |
 |---|---|---|---|---|
-| RNF01 | **Reprodutibilidade**: clone limpo + `.env` preenchido a partir do `.env-example` + um comando sobem tudo | nenhum passo fora do README | reprodução limpa numa pasta nova, com os volumes apagados | pendente |
+| RNF01 | **Reprodutibilidade**: clone limpo + `.env` preenchido a partir do `.env-example` + um comando sobem tudo | nenhum passo fora do README | reprodução limpa numa pasta nova, com os volumes apagados | atendido (2026-12-04): clone novo, sem `.env`, projeto Compose próprio; `subir.py`, `demonstrar.py` e `conferir.py` sem nenhum passo extra |
 | RNF02 | **Ordem de subida**: a API só atende com o banco pronto; o controlador começa a enviar com a API pronta | subida do zero sem erro, 3 vezes seguidas | `healthcheck` + `depends_on` por saúde; logs | atendido (2026-12-04): três subidas do zero, nas Fases 2, 3 e 4, sem erro |
 | RNF03 | **Entrega confiável**: nenhuma leitura perdida ou duplicada se a API cair e voltar | linhas no PostgreSQL = linhas marcadas como enviadas no SQLite | derrubar a API, deixar o controlador gerar, religar, comparar as contagens | atendido (2026-12-03): API parada 40 s e religada; SQLite × PostgreSQL conferidos item por item nos dois quartos (leituras por `id_origem`; alertas com estado e fim) |
 | RNF04 | **Segurança**: SQL sempre parametrizado; chave comparada com `compare_digest`; chave e senhas só por variável de ambiente; portas publicadas só em `127.0.0.1` | nenhuma ocorrência fora do padrão | revisão de código, testes de autenticação, `docker compose ps` | atendido (2026-12-04): `tests/test_seguranca.py` (SQL só com parâmetros, portas em 127.0.0.1, `.env` fora do git, contêineres sem root), injeção de SQL testada pela API, nenhuma chave nos logs |
 | RNF05 | **Erros padronizados**: corpo `{"erro": "..."}` com o código HTTP correto (400, 401, 403, 404, 409) | todas as rotas | testes | atendido (2026-12-04): testes de integração de cada rota conferem o corpo `{"erro"}` e o código; o 403 só existirá se a Fase 5 criar papéis |
-| RNF06 | **Documentação** coerente: README, [`api.md`](api.md) e o código descrevem as mesmas rotas | nenhuma divergência | conferência na Fase 6 | pendente |
+| RNF06 | **Documentação** coerente: README, [`api.md`](api.md) e o código descrevem as mesmas rotas | nenhuma divergência | conferência na Fase 6 | atendido (2026-12-04): exemplos do README rodados; matriz de rotas tirada da aplicação |
 
 ## Critérios de avaliação (enunciado §5)
 

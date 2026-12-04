@@ -16,7 +16,7 @@ As decisões que orientam as fases (D1–D9) estão em [`decisoes.md`](decisoes.
 | sáb 05/12 | Fase 3: controlador completo (feita na quinta, 03/12) |
 | dom 06/12 | Fase 4: API completa (feita na madrugada de sexta, 04/12) |
 | seg 07/12 | Fase 5 (segurança) e começo da Fase 6 (README, scripts) |
-| ter 08/12 | Fase 6: relatório e reprodução limpa; Fase 7: repositório no GitHub |
+| ter 08/12 | Fase 6: relatório e reprodução limpa (feita na sexta, 04/12); Fase 7: repositório no GitHub |
 | qua 09/12 | Fase 7: PDF final e ZIPs enviados |
 
 Se uma fase atrasar, corta-se nesta ordem: a parte opcional de D3 (papéis e 403), os relatórios da API, o segundo

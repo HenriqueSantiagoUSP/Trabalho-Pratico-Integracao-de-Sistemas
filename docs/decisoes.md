@@ -10,6 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-04 | Fase 6 | scripts auxiliares em Python, README final com exemplos verificados, relatório em LaTeX (4 páginas) com o MER gerado dos DDLs, reprodução limpa a partir de um clone |
 | 2026-12-04 | Fase 5 | chaves por papel com 403, matriz de testes gerada das rotas, conferências de segurança automáticas, limite de corpo |
 | 2026-12-04 | Fase 4 | API completa: CRUD do cadastro, consultas, transferência, resolução de alertas por cuidador, relatórios; cadastro inicial com a segunda ILPI e cuidadores |
 | 2026-12-03 | Fase 3 | dois controladores com simulação completa (Faker), alertas com upsert, espera exponencial; a API deduz o idoso do alerta |
@@ -220,3 +221,16 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 | Conferências automáticas do repositório em `tests/test_seguranca.py` (SQL só com parâmetros, por análise do código; `.env-example`; portas; contêineres sem root; `.env` fora do git) | o que a Fase 5 conferiu continua conferido a cada `pytest` |
 | Corpo de até 64 KiB (`MAX_CONTENT_LENGTH`, 413) | o maior corpo esperado tem algumas centenas de bytes; evita abuso de memória |
 | Erros plantados em cada conferência (rota pública a mais, consulta podendo tudo, chave aceita por prefixo, SQL montado por f-string/format/%/+) | prova que os testes pegam o defeito que dizem pegar. O de prefixo **não** foi pego de primeira: a matriz passou a tentar pedaços da chave e a conferir o `compare_digest` |
+
+## Entrega (Fase 6, 2026-12-04)
+
+| Decisão | Por quê |
+|---|---|
+| Scripts auxiliares em Python, só com a biblioteca padrão (`subir.py`, `demonstrar.py`, `conferir.py`), em vez de `.sh` e `.ps1` | um arquivo por tarefa que roda em Windows, Linux e macOS; o curso é de Python |
+| `demonstrar.py` usa o HTTPie de dentro do contêiner do controlador | quem reproduz só precisa de Docker e Python, sem instalar o HTTPie |
+| `subir.py` cria o `.env` com valores aleatórios quando ele falta, e usa `docker compose up --wait` | um clone novo sobe com um comando; com o `.env` da entrega, ele é usado como está |
+| `conferir.py` exige que tudo o que o controlador enviou esteja no PostgreSQL, mas aceita a mais o que veio de outros clientes e trata pendentes como informação | a demonstração e o HTTPie manual gravam direto na API; com os controladores rodando, sempre pode haver uma leitura esperando a próxima rodada. Um erro plantado (leitura apagada no PostgreSQL) foi pego |
+| Diagrama de arquitetura de cima para baixo, com rótulos curtos | na largura da página, a versão da esquerda para a direita deixava o texto com uns 4 pt |
+| MER do relatório em TikZ, gerado dos DDLs (`relatorio/gerar_mer.py`), na notação da aula 4.2 | o MER do Mermaid, com 9 tabelas, ficaria com texto de uns 4 pt na página; o TikZ usa a fonte do documento e não diverge do esquema. O Mermaid continua em `banco.md` para o GitHub |
+| A figura da arquitetura é exportada pelo navegador (`relatorio/exportar_figura.py`), com rótulos em texto SVG | não há Node na máquina para o exportador oficial do Mermaid; rótulos em HTML fariam o navegador bloquear a conversão para PNG |
+| O relatório tem o link e a equipe em macros no topo (`\repositorio`, `\equipe`) | o repositório no GitHub e a ordem dos NUSPs ainda não estão definidos |

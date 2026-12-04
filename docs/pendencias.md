@@ -19,7 +19,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 - [ ] **Definir a ordem dos NUSPs** no nome do PDF (a mesma nas três submissões).
 - [ ] **Criar o repositório no GitHub** (Henrique Santiago cria) e configurar o `remote`. Antes do primeiro push,
   rodar a conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git).
-- [ ] **Relatório PDF** em LaTeX, de até 5 páginas (Fase 6).
+- [ ] **Relatório PDF**: pronto em 4 páginas ([`relatorio/relatorio.pdf`](../relatorio/relatorio.pdf)); faltam o link do
+  GitHub e a ordem dos NUSPs (Fase 7).
 - [ ] **ZIP individual** de cada integrante, com o `.env` preenchido e o PDF (Fase 7).
 
 ## Revisão do grupo
@@ -29,17 +30,16 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 - [ ] **Preencher o `.env` da entrega** com as três chaves (`API_KEY`, `API_KEY_CONTROLADOR`, `API_KEY_CONSULTA`),
   diferentes entre si, e os dados do banco: é o arquivo que vai no ZIP de cada integrante.
 
-## Fases 6 e 7
+## Fase 7 — Entrega (até qua 09/12)
 
-Itens detalhados ao começar cada fase; o escopo está em [`roadmap.md`](roadmap.md).
-
-- [ ] **Fase 6** (seg 07/12 a ter 08/12):
-  - README final com exemplos HTTPie;
-  - scripts auxiliares na raiz: subir, demonstrar e conferir (o SQLite de cada controlador contra o PostgreSQL,
-    como foi feito na verificação das Fases 3 e 4);
-  - relatório em LaTeX; definir como exportar os diagramas Mermaid para o PDF (não há Node na máquina);
-  - reprodução limpa a partir de um clone novo.
-- [ ] **Fase 7** (ter 08/12 a qua 09/12): GitHub, PDF com o nome padrão, ZIPs.
+Na ordem, depois das decisões do grupo acima:
+- [ ] **Link no relatório**: preencher `\repositorio` no topo de `relatorio/relatorio.tex` (e a ordem em `\equipe`,
+  se mudar), compilar e conferir que continua com até 5 páginas.
+- [ ] **PDF com o nome padrão**: `Trabalho_Pratico_Fundamentos_Piloto_A_NUSP1_NUSP2_NUSP3.pdf`, na ordem definida.
+- [ ] **Push**: antes, a conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git); depois, conferir
+  no GitHub que o README e a figura aparecem.
+- [ ] **ZIP de cada integrante**: `Nome_Completo_Do_Aluno.zip` com o `.env` preenchido e o PDF (o mesmo nos três).
+- [ ] **Reprodução a partir do GitHub**: clonar do GitHub e rodar `subir.py`, `demonstrar.py` e `conferir.py`.
 
 ## Futuro (sem data)
 
@@ -48,6 +48,14 @@ Itens detalhados ao começar cada fase; o escopo está em [`roadmap.md`](roadmap
 
 ## Concluído
 
+- [x] **2026-12-04 — Fase 6: documentação de entrega.**
+  - Scripts auxiliares (`subir.py`, `demonstrar.py`, `conferir.py`), README final com exemplos HTTPie, relatório em
+    LaTeX (4 páginas, MER gerado dos DDLs, figura exportada do Mermaid dos docs).
+  - Verificado:
+    - exemplos do README rodados contra o Compose;
+    - demonstração com os 16 passos certos;
+    - conferência com erro plantado pego;
+    - reprodução limpa a partir de um clone novo.
 - [x] **2026-12-04 — Fase 5: segurança.**
   - Chaves por papel com 403; matriz de testes em todas as rotas (tirada da aplicação); conferências automáticas
     (SQL só com parâmetros, `.env-example`, portas, contêineres sem root, `.env` fora do git); injeção de SQL testada;

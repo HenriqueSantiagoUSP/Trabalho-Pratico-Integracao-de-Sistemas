@@ -31,16 +31,16 @@ referência, a tarefa python sql usou Dimitri, Henrique Santiago, Henrique G. Ma
 
 | Quesito | Pedido | Onde é atendido | Situação |
 |---|---|---|---|
-| §1 Objetivo | ecossistema ligado ao projeto integrativo, com bancos de dados, serviços REST e contêineres, simulando a coleta e a transmissão de dados de um sensor ou controlador | todo o repositório; [`docs/arquitetura.md`](../docs/arquitetura.md) | pendente |
-| §2 Controlador simulado | dados em SQLite; script Python lê e envia com **HTTPie** (obrigatório); Faker opcional | `controlador/` (RE01–RE03, RE06) | pendente |
-| §2 Aplicação servidora | API REST em Python com Flask que recebe, processa e armazena | `api/` (RE04) | pendente |
-| §2 Banco da aplicação | relacional, preferencialmente PostgreSQL | serviço `db`, `sql/` (RE05) | pendente |
-| §2 Docker Compose | no mínimo 3 contêineres: controlador, API, banco | `docker-compose.yml` (RE07) | pendente |
+| §1 Objetivo | ecossistema ligado ao projeto integrativo, com bancos de dados, serviços REST e contêineres, simulando a coleta e a transmissão de dados de um sensor ou controlador | todo o repositório; [`docs/arquitetura.md`](../docs/arquitetura.md) | atendido (2026-12-04) |
+| §2 Controlador simulado | dados em SQLite; script Python lê e envia com **HTTPie** (obrigatório); Faker opcional | `controlador/` (RE01–RE03, RE06) | atendido (2026-12-03) |
+| §2 Aplicação servidora | API REST em Python com Flask que recebe, processa e armazena | `api/` (RE04) | atendido (2026-12-04) |
+| §2 Banco da aplicação | relacional, preferencialmente PostgreSQL | serviço `db`, `sql/` (RE05) | atendido (2026-12-03) |
+| §2 Docker Compose | no mínimo 3 contêineres: controlador, API, banco | `docker-compose.yml` (RE07) | atendido (2026-12-03): 4 contêineres |
 | §2 Chave de API | obrigatória nas requisições; usuário e controle de acesso a critério do grupo | `api/servidor/autenticacao.py` (RE08, RE09; decisão D3): chave por papel, 401 e 403 | atendido (2026-12-04) |
-| §3 Repositório | um único repositório GitHub; uma subpasta por aplicação (código, `Dockerfile`, `requirements.txt`); subpasta de SQLs com a criação de cada banco; na raiz `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares | estrutura do repositório (RE10–RE13) | pendente |
-| §3 README | sistema, tecnologias, como reproduzir, exemplos HTTPie | [`README.md`](../README.md) (RE14) | pendente |
-| §3 `.env-example` | só os nomes das variáveis, valores em branco (`API_KEY=`); sem `.env` nem credenciais no GitHub | raiz; `.gitignore` (RE15, RE16) | pendente |
-| §4 Relatório | PDF de no máximo 5 páginas: link do GitHub e descrição; MER dos bancos; diagrama de arquitetura (aplicações, contêineres, bancos, interfaces, protocolos); endpoints (métodos, finalidades, autenticação) e fluxo de armazenamento local e transmissão do controlador | esta pasta (RE18–RE22) | pendente |
+| §3 Repositório | um único repositório GitHub; uma subpasta por aplicação (código, `Dockerfile`, `requirements.txt`); subpasta de SQLs com a criação de cada banco; na raiz `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares | estrutura do repositório (RE10–RE13) | atendido, menos o GitHub, que ainda não foi criado (RE10) |
+| §3 README | sistema, tecnologias, como reproduzir, exemplos HTTPie | [`README.md`](../README.md) (RE14) | atendido (2026-12-04): exemplos rodados contra o Compose; reprodução limpa a partir de um clone |
+| §3 `.env-example` | só os nomes das variáveis, valores em branco (`API_KEY=`); sem `.env` nem credenciais no GitHub | raiz; `.gitignore` (RE15, RE16) | atendido; conferido por `tests/test_seguranca.py` e antes do push |
+| §4 Relatório | PDF de no máximo 5 páginas: link do GitHub e descrição; MER dos bancos; diagrama de arquitetura (aplicações, contêineres, bancos, interfaces, protocolos); endpoints (métodos, finalidades, autenticação) e fluxo de armazenamento local e transmissão do controlador | [`relatorio.pdf`](relatorio.pdf) (RE18–RE22) | pronto, em 4 páginas; falta o link do GitHub e a ordem dos NUSPs |
 | §4 Entrega | ZIP individual com o `.env` preenchido e o PDF; o mesmo PDF em todos os ZIPs | RE17, RE23 | pendente |
 | §5 Avaliação | integração, arquitetura, bancos de dados, API REST, uso da chave de API, simulação do controlador, conteinerização, documentação e reprodutibilidade | mapa em [`docs/requisitos.md`](../docs/requisitos.md#critérios-de-avaliação-enunciado-5) | — |
 
@@ -55,18 +55,27 @@ referência, a tarefa python sql usou Dimitri, Henrique Santiago, Henrique G. Ma
 
 | Seção | Fonte no repositório |
 |---|---|
-| Link do GitHub e descrição do sistema | [`README.md`](../README.md), [`docs/arquitetura.md`](../docs/arquitetura.md) |
-| MER do PostgreSQL e do SQLite | [`docs/banco.md`](../docs/banco.md) e `sql/` |
-| Diagrama de arquitetura | [`docs/arquitetura.md`](../docs/arquitetura.md) e `docker-compose.yml` |
+| Link do GitHub e descrição do sistema | [`README.md`](../README.md), [`docs/arquitetura.md`](../docs/arquitetura.md); o link é a macro `\repositorio` no topo de `relatorio.tex` |
+| MER do PostgreSQL e do SQLite | gerados dos DDLs de `sql/` por `gerar_mer.py` (TikZ, notação da aula 4.2) |
+| Diagrama de arquitetura | o Mermaid de [`docs/arquitetura.md`](../docs/arquitetura.md), exportado para `figuras/arquitetura.png` por `exportar_figura.py` |
 | Endpoints e autenticação | [`docs/api.md`](../docs/api.md) |
 | Fluxo de armazenamento local e transmissão | [`docs/arquitetura.md`](../docs/arquitetura.md#fluxo-do-controlador-armazenamento-local-e-transmissão) |
 
-Formato (decisão D8, [`docs/decisoes.md`](../docs/decisoes.md#abordagem-2026-12-03)): relatório em LaTeX, com o MER e
-a arquitetura vindos dos diagramas Mermaid de `docs/`. Como exportar as figuras fica para a Fase 6.
+Formato (decisão D8, [`docs/decisoes.md`](../docs/decisoes.md#abordagem-2026-12-03)): LaTeX, compilado com o
+MiKTeX. Para gerar de novo (da raiz do repositório):
+```
+python relatorio/gerar_mer.py           # se sql/ mudou: refaz mer_postgres.tex e mer_sqlite.tex
+python relatorio/exportar_figura.py     # se o diagrama de docs/arquitetura.md mudou (abre-se a página no navegador)
+cd relatorio; latexmk -pdf relatorio.tex
+```
+Antes da entrega: preencher `\repositorio` (o link) e conferir a ordem da equipe em `\equipe`, no topo de
+`relatorio.tex`; compilar; copiar `relatorio.pdf` com o nome padrão.
 
 ## Arquivos desta pasta
 
 | Arquivo | O quê |
 |---|---|
 | [`enunciado.pdf`](enunciado.pdf) | enunciado do trabalho (versionado) |
-| *(Fase 6)* | fonte do relatório e o PDF final |
+| `relatorio.tex`, [`relatorio.pdf`](relatorio.pdf) | o relatório (fonte e PDF compilado) |
+| `gerar_mer.py`, `mer_postgres.tex`, `mer_sqlite.tex` | o MER, gerado dos DDLs (não edite os `.tex` à mão) |
+| `exportar_figura.py`, `figuras/arquitetura.png` | a figura da arquitetura, exportada do Mermaid de `docs/` |

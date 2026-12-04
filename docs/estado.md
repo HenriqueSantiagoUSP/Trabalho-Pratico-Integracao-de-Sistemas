@@ -15,6 +15,15 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Fase 6 concluída (2026-12-04):**
+- scripts auxiliares na raiz (`subir.py`, `demonstrar.py`, `conferir.py`);
+- README final, com exemplos HTTPie conferidos;
+- relatório em LaTeX, em 4 páginas, com o MER gerado dos DDLs e a figura da arquitetura exportada do Mermaid dos
+  docs.
+
+Um clone novo do repositório sobe, passa na demonstração e na conferência só com os passos do README. Falta no
+relatório o link do GitHub e a ordem dos NUSPs.
+
 **Fase 5 concluída (2026-12-04):** chaves de API por papel (administração, controlador, consulta), com 403 fora do
 papel. A matriz de testes cobre todas as rotas, tirada da própria aplicação. Conferências automáticas de segurança
 rodam a cada `pytest`: SQL só com parâmetros, `.env-example`, portas em `127.0.0.1`, contêineres sem root, `.env` fora
@@ -45,10 +54,13 @@ leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas pron
 
 **Entrega: quarta, 2026-12-09** (calendário em [`roadmap.md`](roadmap.md#calendário-até-a-entrega)).
 
-**Próximo passo:** Fase 6, a documentação de entrega: README final com exemplos HTTPie, scripts auxiliares na raiz
-(subir, demonstrar, conferir), relatório em LaTeX de até 5 páginas e a reprodução limpa a partir de um clone novo. As
-Fases 2 a 5 terminaram antes do calendário. Em paralelo, o grupo revisa o contrato e define a ordem dos NUSPs
-([`pendencias.md`](pendencias.md)).
+**Próximo passo:** Fase 7, a entrega. Depende de decisões do grupo ([`pendencias.md`](pendencias.md)):
+1. criar o repositório no GitHub;
+2. definir a ordem dos NUSPs;
+3. revisar o contrato e o relatório.
+
+Depois, por aqui: pôr o link no relatório, compilar o PDF com o nome padrão, conferir a atribuição e os segredos do
+histórico, fazer o push e montar o `.env` da entrega.
 
 ## Situação por fase
 
@@ -60,10 +72,52 @@ Fases 2 a 5 terminaram antes do calendário. Em paralelo, o grupo revisa o contr
 | 3 | Controlador completo (gerador, outbox, retry, idempotência, alertas) | feito | testes no PC (107), integração (145 no total), ponta a ponta com dois controladores e a API derrubada e religada, conferido item por item (diário de 2026-12-03) |
 | 4 | API completa (porte da tarefa, consultas, cadastro inicial, testes) | feito | integração (167 testes, também contra o banco do Compose), ponta a ponta pelo HTTPie do host, subida do zero (diário de 2026-12-04) |
 | 5 | Segurança e controle de acesso | feito | testes no PC (124) e integração (188), matriz de chaves pelo HTTPie do host, segredos ausentes dos logs, erros plantados (diário de 2026-12-04) |
-| 6 | Documentação de entrega (README final, scripts, relatório) | não iniciada | — |
+| 6 | Documentação de entrega (README final, scripts, relatório) | feito; faltam no relatório o link do GitHub e a ordem dos NUSPs | exemplos do README rodados, `demonstrar.py` e `conferir.py`, reprodução limpa a partir de um clone, relatório compilado em 4 páginas (diário de 2026-12-04) |
 | 7 | Entrega (GitHub, PDF, ZIPs) | não iniciada | — |
 
 ## Diário
+
+### 2026-12-04 — Fase 6: documentação de entrega
+
+- **Objetivo:** deixar o trabalho pronto para outra pessoa reproduzir e avaliar: README, scripts auxiliares na raiz
+  e relatório de até 5 páginas.
+- **Feito:**
+  - scripts da raiz (Python, só a biblioteca padrão):
+    - `subir.py`: cria o `.env` se faltar e sobe com `--wait`;
+    - `demonstrar.py`: 16 passos com o HTTPie de dentro do controlador, cada um com o código esperado;
+    - `conferir.py`: o SQLite de cada controlador contra o PostgreSQL;
+  - README final: o sistema, a figura da arquitetura, os papéis das chaves, tecnologias, como reproduzir, exemplos
+    HTTPie (bash e PowerShell), estrutura, testes;
+  - [`arquitetura.md`](arquitetura.md): diagrama Mermaid de cima para baixo no lugar do ASCII;
+  - relatório (`relatorio/relatorio.tex`, 4 páginas):
+    - descrição, arquitetura, MER dos dois bancos, endpoints, autenticação, fluxo do controlador e verificação;
+    - o MER é gerado dos DDLs (`relatorio/gerar_mer.py`, TikZ, notação da aula 4.2);
+    - a figura vem do Mermaid dos docs (`relatorio/exportar_figura.py`, pelo navegador);
+  - `tests/test_scripts.py` (o `.env` criado pelo `subir.py`);
+  - docs: [`desenvolvimento.md`](desenvolvimento.md) (scripts e relatório),
+    [`decisoes.md`](decisoes.md#entrega-fase-6-2026-12-04), [`requisitos.md`](requisitos.md),
+    [`relatorio/README.md`](../relatorio/README.md).
+- **Verificado:**
+  - testes no PC: 125 passando;
+  - `demonstrar.py`: os 16 passos com o código esperado (200, 401, 201, 200 no reenvio, 400, 403, resolução 200 e
+    depois 409, relatórios);
+  - `conferir.py`: tudo confere nos dois quartos. Erro plantado: uma leitura apagada no PostgreSQL foi apontada,
+    com saída 1;
+  - cada exemplo HTTPie do README, rodado como está escrito contra o Compose, deu o código anunciado. O exemplo de
+    transferência foi corrigido: dava 409 por outro motivo ("já está no quarto"), e não pelo quarto cheio;
+  - reprodução limpa: clone novo, sem `.env`, num projeto Compose próprio (`reproducao`). O `subir.py` criou o
+    `.env` e subiu tudo; o `demonstrar.py` passou nos 16 passos; o `conferir.py` conferiu os dois quartos. Depois,
+    `down -v --rmi local` sem sobras;
+  - relatório: compila sem caixas estouradas, em 4 páginas (`pdfinfo`); conferido página a página como imagem.
+    `exportar_figura.py` gerou a figura (2428 × 2054) de novo e terminou sozinho.
+- **Corrigido no caminho:**
+  - `demonstrar.py` desempacotava dois valores de uma função que devolve três;
+  - o `--pretty=format` do HTTPie reordenava as chaves do JSON: trocado por `--pretty=none`, com a formatação feita
+    pelo script;
+  - `conferir.py` exigia igualdade e acusava "pendente" como falha, o que dava falso alarme com os controladores
+    rodando;
+  - as figuras da arquitetura e do MER, na primeira versão, ficariam com texto de uns 4 pt na página.
+- **Falta:** o link do GitHub e a ordem dos NUSPs no relatório (Fase 7).
 
 ### 2026-12-04 — Fase 5: segurança
 
