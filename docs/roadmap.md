@@ -57,7 +57,7 @@ controlador (D9). Nada do que o enunciado exige entra nessa lista.
 
 - `docker-compose.yml` com `db`, `api` e um `controlador`; `healthcheck`; `depends_on` por saúde; volumes nomeados;
   portas em `127.0.0.1`; `.env-example`.
-- API: `GET /saude` (público), `POST /leituras` com API Key (`before_request`), gravação no PostgreSQL; `flask seed`
+- API: `GET /saude` (público), `POST /leituras` com API Key (`before_request`), gravação no PostgreSQL; `flask popular`
   com o cadastro mínimo (ILPI, quartos e sensores dos controladores).
 - Controlador: cria o SQLite pelo DDL, grava uma leitura, envia com HTTPie e a marca como enviada.
 

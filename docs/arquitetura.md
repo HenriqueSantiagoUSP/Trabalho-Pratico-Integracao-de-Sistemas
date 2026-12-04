@@ -4,9 +4,10 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 (rotas e payloads) fica em [`api.md`](api.md) e o esquema dos bancos em [`banco.md`](banco.md). A fase atual está em
 [`estado.md`](estado.md).
 
-> **Situação: *decidido*, ainda não implementado.** A abordagem foi decidida em 2026-12-03 (D1–D9,
-> [`decisoes.md`](decisoes.md#abordagem-2026-12-03)); os dois bancos já têm DDL testado (Fase 1). Ao implementar,
-> cada parte passa a *implementado* e depois a *testado*.
+> **Situação:** o caminho das leituras está *testado* ponta a ponta no Compose (Fase 2, 2026-12-03): controlador →
+> HTTPie → API com chave → PostgreSQL, com a API derrubada e religada no meio. Ainda *decididos, não implementados*:
+> a simulação completa (portas, presença, alertas), o backoff entre tentativas, o segundo controlador e as rotas de
+> consulta e cadastro ([`api.md`](api.md) tem a situação de cada rota).
 
 ## Visão geral
 

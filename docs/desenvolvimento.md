@@ -112,4 +112,40 @@ Para conferir que um teste pega o defeito que diz pegar, **plante o erro** numa 
 
 ## Docker Compose
 
-*Preenchido na Fase 2:* subir, parar, logs, apagar os volumes, conferir os dados.
+**Primeira vez:** crie o `.env` a partir do `.env-example` e preencha os quatro valores. A `API_KEY` pode ser
+qualquer texto longo (`uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`). Use a mesma senha do
+`POSTGRES_PASSWORD` desde a primeira subida: o PostgreSQL só a lê com o volume vazio.
+```
+Copy-Item .env-example .env
+```
+
+| Quer | Comando | Os dados |
+|---|---|---|
+| subir (reconstruindo as imagens) | `docker compose up --build -d` | mantidos nos volumes |
+| ver o estado (`db` e `api` ficam *healthy*) | `docker compose ps` | — |
+| acompanhar o controlador | `docker compose logs -f controlador` | — |
+| ver as requisições que chegam à API | `docker compose logs -f api` | — |
+| parar sem apagar nada | `docker compose down` | mantidos |
+| recomeçar do zero | `docker compose down -v` | **apagados** (os dois bancos); na próxima subida o PostgreSQL roda o DDL de novo |
+| simular a API fora do ar | `docker compose stop api`, depois `docker compose start api` | as leituras se acumulam no SQLite e são enviadas quando a API volta |
+
+- **Mudou `sql/api_postgres.sql`?** O PostgreSQL só roda o DDL com o volume vazio: `docker compose down -v`.
+- **Mudou `pyproject.toml`?** Regenere os `requirements.txt` ([Python com uv](#python-com-uv)) e suba com `--build`.
+
+**Conferir os dados** (PowerShell, da raiz; a chave é lida do `.env` sem aparecer na tela):
+```
+$envs = Get-Content .env | ConvertFrom-StringData
+docker compose exec db psql -U $envs.POSTGRES_USER -d $envs.POSTGRES_DB -c "select count(*) from leitura"
+docker compose exec controlador python -c "import sqlite3; c = sqlite3.connect('/data/controlador.db'); print(c.execute('select situacao, count(*) from leitura group by situacao').fetchall())"
+uv run http :5000/saude
+uv run http :5000/leituras/1 "X-API-Key:$($envs.API_KEY)"
+```
+No PowerShell, calcule antes, numa variável, qualquer valor que vá num argumento do HTTPie (por exemplo
+`$id = [guid]::NewGuid()` e depois `"id_origem=$id"`): uma expressão colada ao argumento não é avaliada.
+
+**Testes de integração contra o Compose:** os testes criam e apagam um schema próprio, então podem rodar contra o
+banco do Compose sem mexer nos dados:
+```
+$env:TESTE_DATABASE_URL = "postgresql://$($envs.POSTGRES_USER):$($envs.POSTGRES_PASSWORD)@127.0.0.1:5433/$($envs.POSTGRES_DB)"
+uv run pytest
+```

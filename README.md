@@ -20,23 +20,23 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 └──────────────────────┘                              └──────────────────────┘          └──────────────┘
 ```
 
-> **Em construção** (entrega em 2026-12-09). O contrato da API, o modelo dos bancos e os DDLs estão prontos e
-> testados; o código das aplicações começa na Fase 2. Em que etapa estamos: [`docs/estado.md`](docs/estado.md). O
-> que falta: [`docs/pendencias.md`](docs/pendencias.md).
+> **Em construção** (entrega em 2026-12-09). O caminho das leituras já funciona de ponta a ponta no Compose; a
+> simulação completa, os alertas e as rotas de consulta vêm nas próximas fases. Em que etapa estamos:
+> [`docs/estado.md`](docs/estado.md). O que falta: [`docs/pendencias.md`](docs/pendencias.md).
 
 ## Estrutura
 
 ```
 .
-├── api/                 aplicação servidora Flask: código, Dockerfile, requirements.txt      (código na Fase 2)
-├── controlador/         controlador simulado: SQLite, gerador, envio com HTTPie              (código na Fase 2)
+├── api/                 aplicação servidora Flask (servidor/), Dockerfile, requirements.txt, testes
+├── controlador/         controlador simulado (hub/): SQLite, envio com HTTPie; Dockerfile, requirements.txt, testes
 ├── sql/                 criação da estrutura de cada banco (PostgreSQL e SQLite)
 ├── tests/               testes dos DDLs de sql/ (pytest)
 ├── docs/                documentação: contrato da API, bancos, arquitetura, estado, pendências, ...
 ├── relatorio/           enunciado, índice da entrega e relatório
 ├── aulas/               slides da disciplina (fora do git); índice em aulas/README.md
-├── docker-compose.yml   os três contêineres                                                  (Fase 2)
-├── .env-example         nomes das variáveis de ambiente, sem valores                         (Fase 2)
+├── docker-compose.yml   os três contêineres: db, api, controlador
+├── .env-example         nomes das variáveis de ambiente, sem valores
 └── pyproject.toml       dependências de desenvolvimento (uv); uv.lock fixa as versões
 ```
 
@@ -47,8 +47,16 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 
 ## Como reproduzir
 
-*A preencher na Fase 6:* pré-requisitos, `.env` a partir do `.env-example`, `docker compose up --build`, como
-conferir que os dados chegaram.
+*Versão provisória; a final vem na Fase 6.* Pré-requisito: Docker com Compose.
+
+1. Copie o `.env-example` para `.env` e preencha os quatro valores (`API_KEY`, `POSTGRES_DB`, `POSTGRES_USER`,
+   `POSTGRES_PASSWORD`).
+2. `docker compose up --build -d`
+3. `docker compose logs -f controlador`: a cada 10 s, uma leitura de temperatura é gravada no SQLite e enviada à API
+   com o HTTPie (`enviada (HTTP 201)`).
+
+Comandos do dia a dia (parar, recomeçar do zero, conferir os bancos) em
+[`docs/desenvolvimento.md`](docs/desenvolvimento.md#docker-compose).
 
 ## Exemplos de requisições HTTPie
 

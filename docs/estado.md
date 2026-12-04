@@ -15,15 +15,19 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
-**Fase 1 concluída (2026-12-03):** abordagem decidida (D1–D9), contrato da API ([`api.md`](api.md)), MER dos dois
-bancos ([`banco.md`](banco.md)), DDLs em `sql/` testados e esqueleto uv com os `requirements.txt` das duas
-aplicações. Ainda não há código de aplicação.
+**Fase 2 concluída (2026-12-03):** o esqueleto funciona de ponta a ponta no Compose. O controlador grava leituras de
+temperatura no SQLite e as envia com o HTTPie; a API confere a chave e grava no PostgreSQL; com a API derrubada, as
+leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas prontas: `GET /saude`, `GET /`,
+`POST /leituras`, `GET /leituras/<id>` ([`api.md`](api.md)).
+
+**Fase 1 concluída (2026-12-03):** abordagem decidida (D1–D9), contrato da API, MER dos dois bancos
+([`banco.md`](banco.md)), DDLs em `sql/` testados e esqueleto uv.
 
 **Entrega: quarta, 2026-12-09** (calendário em [`roadmap.md`](roadmap.md#calendário-até-a-entrega)).
 
-**Próximo passo:** Fase 2 (sex 04/12), o esqueleto ponta a ponta: Compose com os três serviços, API com `/saude` e
-`POST /leituras` protegidos pela chave, controlador enviando uma leitura com HTTPie. Em paralelo, o grupo revisa o
-contrato ([`pendencias.md`](pendencias.md)).
+**Próximo passo:** Fase 3 (sáb 05/12), o controlador completo: portas, presença e alertas simulados com o Faker,
+backoff entre tentativas e o segundo controlador. A Fase 2 terminou um dia antes do calendário. Em paralelo, o grupo
+revisa o contrato ([`pendencias.md`](pendencias.md)).
 
 ## Situação por fase
 
@@ -31,7 +35,7 @@ contrato ([`pendencias.md`](pendencias.md)).
 |---|---|---|---|
 | 0 | Estrutura do repositório e documentação | feito | conferência de links, fim de linha e arquivos ignorados (diário de 2026-12-03) |
 | 1 | Contrato (`api.md`), MER (`banco.md`), DDLs em `sql/`, esqueleto uv | feito; falta a revisão do contrato pelo grupo | testes no PC (22) e integração (19) dos DDLs; erros plantados; diário de 2026-12-03 |
-| 2 | Esqueleto ponta a ponta (Compose com 3 serviços, `/saude`, `POST /leituras`, API Key, uma leitura enviada) | não iniciada | — |
+| 2 | Esqueleto ponta a ponta (Compose com 3 serviços, `/saude`, `POST /leituras`, API Key, uma leitura enviada) | feito | testes no PC (73), integração (101 no total), ponta a ponta no Compose com a API derrubada e religada (diário de 2026-12-03) |
 | 3 | Controlador completo (gerador, outbox, retry, idempotência, alertas) | não iniciada | — |
 | 4 | API completa (porte da tarefa, consultas, cadastro inicial, testes) | não iniciada | — |
 | 5 | Segurança e controle de acesso | não iniciada | — |
@@ -39,6 +43,40 @@ contrato ([`pendencias.md`](pendencias.md)).
 | 7 | Entrega (GitHub, PDF, ZIPs) | não iniciada | — |
 
 ## Diário
+
+### 2026-12-03 — Fase 2: esqueleto ponta a ponta no Compose
+
+- **Objetivo:** uma leitura percorrer controlador → HTTPie → API com chave → PostgreSQL, com tudo em contêineres.
+- **Feito:**
+  - `api/servidor/`: `criar_app()`, chave de API em `before_request` com `hmac.compare_digest`, pool do psycopg,
+    tratadores de erro em JSON (exceções do psycopg por SQLSTATE), `GET /saude`, `GET /`, `POST /leituras`
+    (idempotente), `GET /leituras/<id>`, `flask popular` (ILPI butanta, quartos 101 e 102, 4 sensores em cada);
+  - `controlador/hub/`: banco local sobre o DDL de `sql/`, envio com o HTTPie em subprocesso (sem shell), decisão
+    pelo código de saída e pela linha de status, laço com temperatura simulada;
+  - Dockerfiles (`python:3.12-slim`, usuário sem privilégio, gunicorn na API), `docker-compose.yml` (healthchecks,
+    `depends_on` por saúde, volumes nomeados, portas em `127.0.0.1`), `.env-example`;
+  - testes: `api/tests/` (chave, validação, ingestão) e `controlador/tests/` (banco local, comando do HTTPie,
+    rodada de envio com HTTPie falso);
+  - runbook do Compose em [`desenvolvimento.md`](desenvolvimento.md#docker-compose); decisões em
+    [`decisoes.md`](decisoes.md#esqueleto-ponta-a-ponta-fase-2-2026-12-03).
+- **Verificado:**
+  - testes no PC: `uv run pytest`, 73 passando (28 de integração pulados), em 2,3 s;
+  - integração: 101 passando contra um `postgres:17-alpine` descartável;
+  - ponta a ponta, com os volumes apagados antes: `docker compose up --build -d` sobe em 20 s, na ordem db
+    (saudável) → api (saudável) → controlador. O cadastro inicial inseriu 1 ILPI, 2 quartos e 8 sensores, e o
+    controlador enviou uma leitura a cada 10 s, com `POST /leituras 201` e `User-Agent: HTTPie/3.2.4` no log da
+    API. As 4 primeiras leituras estavam no PostgreSQL, com latência abaixo de 1,5 s;
+  - pelo host, com o HTTPie:
+    - `GET /saude` sem chave → 200; `GET /leituras/1` sem chave ou com chave errada → 401, com a chave → 200;
+    - `POST` de uma porta com `-03:00` → 201 + `Location`, gravado em UTC; o reenvio → 200; sensor inexistente →
+      400;
+  - resiliência:
+    - `docker compose stop api` por 25 s: as leituras ficaram pendentes no SQLite;
+    - depois do `start`: as 3 acumuladas foram enviadas;
+    - no fim, 12 enviadas no SQLite = 12 no PostgreSQL, com 12 `id_origem` distintos;
+  - `docker compose stop` do controlador em 0,4 s (SIGTERM tratado) e da API em 0,7 s;
+  - `ruff check` limpo.
+- **Não verificado:** a reprodução limpa a partir de um clone novo (Fase 6).
 
 ### 2026-12-03 — Decisões D1–D9 e Fase 1 (contrato, MER, DDLs, esqueleto uv)
 

@@ -6,7 +6,7 @@ O esquema por trás está em [`banco.md`](banco.md) e em `sql/api_postgres.sql`;
 [`arquitetura.md`](arquitetura.md).
 
 Situação de cada rota: *proposto* (contrato escrito) → *implementado* → *testado* (testes automáticos ou HTTPie,
-anotado em [`estado.md`](estado.md)). **Hoje todas estão *propostas* (Fase 1).**
+anotado em [`estado.md`](estado.md)). A coluna "Situação" da visão geral diz em que pé está cada uma.
 
 ## Convenções
 
@@ -43,6 +43,8 @@ anotado em [`estado.md`](estado.md)). **Hoje todas estão *propostas* (Fase 1).*
   na aula 11.1 (slides 28–33).
 - Sem o cabeçalho, ou com a chave errada: **401** `{"erro": "chave de API ausente ou inválida"}`.
 - Sem `API_KEY` definida, a API **não sobe**: erro na partida, em vez de aceitar qualquer chave.
+- Sem chave, uma rota que não existe também responde **401** (não 404): a autenticação vem antes do roteamento, e
+  quem não tem a chave não descobre quais rotas existem.
 - *Se der tempo (Fase 5, decisão D3):* uma chave por papel (controlador, consulta, administração) e **403** quando a
   chave é válida mas o papel não permite a operação.
 
@@ -50,26 +52,29 @@ Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Ke
 
 ## Visão geral das rotas
 
-| Método | Rota | Finalidade | Quem usa |
-|---|---|---|---|
-| GET | `/saude` | a API está no ar e fala com o banco (sem chave) | healthcheck do Compose |
-| GET | `/` | lista das rotas | qualquer cliente |
-| POST | `/leituras` | **ingestão**: grava uma leitura de sensor (idempotente pelo `id_origem`) | controlador |
-| POST | `/alertas` | **ingestão**: cria ou atualiza um alerta do hub (idempotente) | controlador |
-| GET | `/leituras`, `/leituras/<id>` | consulta de leituras, com filtros | consulta |
-| GET | `/alertas`, `/alertas/<id>` | consulta de alertas, com filtros | consulta |
-| POST | `/alertas/<id>/resolucao` | um cuidador encerra o alerta | consulta |
-| GET | `/alertas/<id>/ocupantes` | quem estava no quarto no dia do alerta | consulta |
-| DELETE | `/alertas/<id>` | apaga um alerta | administração |
-| GET, POST | `/ilpis`, `/quartos`, `/sensores`, `/idosos`, `/cuidadores`, `/pulseiras` | lista (com filtros) e cria | consulta / administração |
-| GET, PUT, DELETE | `/<recurso>/<id>` dos mesmos seis | lê, substitui, apaga | consulta / administração |
-| GET | `/ilpis/<id>/idosos` | idosos da ILPI, com quarto e pulseira | consulta |
-| GET | `/quartos/<id>/leituras` | últimas leituras dos sensores do quarto | consulta |
-| POST | `/idosos/<id>/transferencia` | troca o idoso de quarto e atualiza o histórico | administração |
-| GET | `/idosos/<id>/historico` | estadias do idoso | consulta |
-| GET | `/relatorios/alertas-ativos` | alertas em aberto, com ILPI, quarto e idoso | consulta |
-| GET | `/relatorios/atendimentos` | por cuidador: alertas resolvidos e tempo médio | consulta |
-| GET | `/relatorios/temperatura` | por quarto: média, mínima, máxima e última temperatura | consulta |
+| Método | Rota | Finalidade | Quem usa | Situação |
+|---|---|---|---|---|
+| GET | `/saude` | a API está no ar e fala com o banco (sem chave) | healthcheck do Compose | *testado* |
+| GET | `/` | lista das rotas | qualquer cliente | *testado* |
+| POST | `/leituras` | **ingestão**: grava uma leitura de sensor (idempotente pelo `id_origem`) | controlador | *testado* |
+| GET | `/leituras/<id>` | uma leitura | consulta | *testado* |
+| GET | `/leituras` | lista de leituras, com filtros | consulta | *proposto* |
+| POST | `/alertas` | **ingestão**: cria ou atualiza um alerta do hub (idempotente) | controlador | *proposto* |
+| GET | `/alertas`, `/alertas/<id>` | consulta de alertas, com filtros | consulta | *proposto* |
+| POST | `/alertas/<id>/resolucao` | um cuidador encerra o alerta | consulta | *proposto* |
+| GET | `/alertas/<id>/ocupantes` | quem estava no quarto no dia do alerta | consulta | *proposto* |
+| DELETE | `/alertas/<id>` | apaga um alerta | administração | *proposto* |
+| GET, POST | `/ilpis`, `/quartos`, `/sensores`, `/idosos`, `/cuidadores`, `/pulseiras` | lista (com filtros) e cria | consulta / administração | *proposto* |
+| GET, PUT, DELETE | `/<recurso>/<id>` dos mesmos seis | lê, substitui, apaga | consulta / administração | *proposto* |
+| GET | `/ilpis/<id>/idosos` | idosos da ILPI, com quarto e pulseira | consulta | *proposto* |
+| GET | `/quartos/<id>/leituras` | últimas leituras dos sensores do quarto | consulta | *proposto* |
+| POST | `/idosos/<id>/transferencia` | troca o idoso de quarto e atualiza o histórico | administração | *proposto* |
+| GET | `/idosos/<id>/historico` | estadias do idoso | consulta | *proposto* |
+| GET | `/relatorios/alertas-ativos` | alertas em aberto, com ILPI, quarto e idoso | consulta | *proposto* |
+| GET | `/relatorios/atendimentos` | por cuidador: alertas resolvidos e tempo médio | consulta | *proposto* |
+| GET | `/relatorios/temperatura` | por quarto: média, mínima, máxima e última temperatura | consulta | *proposto* |
+
+*testado* = testes automáticos (`api/tests/`) e ponta a ponta no Compose (2026-12-03).
 
 ## Saúde
 

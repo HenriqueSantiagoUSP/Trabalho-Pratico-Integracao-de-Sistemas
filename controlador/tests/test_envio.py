@@ -1,0 +1,124 @@
+"""
+Envio com o HTTPie (hub/envio.py): montagem do comando, leitura do resultado e a rodada de envio.
+
+Testes no PC: o subprocesso é trocado por um falso que devolve o que o HTTPie devolveria (--print=hb: linha de
+status, cabeçalhos, linha em branco, corpo). O envio de verdade é verificado ponta a ponta no Compose.
+"""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from hub import banco_local, envio
+from hub.__main__ import SENSORES
+
+DDL = Path(__file__).resolve().parents[2] / "sql" / "controlador_sqlite.sql"
+LEITURA = {"id_origem": "0b0f6c3e-6f1d-4c55-9a7e-2f1c9e8d7a10", "site": "butanta", "quarto": "quarto101",
+           "tipo": "temperatura", "lugar": "quarto", "ocorrido_em": "2026-12-03T20:15:00Z", "estado": None,
+           "valor": 23.5}
+ERRO_DE_REDE = ("http: error: ConnectionError: Connection refused while doing a POST request to URL: "
+                "http://api:5000/leituras")
+
+
+def resposta(status: int, razao: str, corpo: str = "{}") -> str:
+    return f"HTTP/1.1 {status} {razao}\r\nServer: gunicorn\r\nContent-Type: application/json\r\n\r\n{corpo}\n"
+
+
+def processo(codigo: int, saida: str = "", erros: str = ""):
+    return lambda comando, **_: subprocess.CompletedProcess(comando, codigo, saida, erros)
+
+
+class HttpieFalso:
+    """Devolve, em ordem, um resultado por chamada e guarda os comandos recebidos."""
+
+    def __init__(self, *resultados):
+        self.resultados = list(resultados)
+        self.comandos = []
+
+    def __call__(self, comando, **_):
+        self.comandos.append(comando)
+        codigo, saida = self.resultados.pop(0)
+        return subprocess.CompletedProcess(comando, codigo, saida, "")
+
+
+@pytest.fixture
+def con():
+    conexao = banco_local.abrir(":memory:", DDL)
+    banco_local.configurar(conexao, "butanta", "quarto101", SENSORES)
+    yield conexao
+    conexao.close()
+
+
+def test_comando_temperatura():
+    assert envio.comando_leitura("http://api:5000/", "segredo", LEITURA) == [
+        "http", "--ignore-stdin", "--check-status", "--timeout=5", "--print=hb",
+        "POST", "http://api:5000/leituras", "X-API-Key:segredo",
+        "id_origem=0b0f6c3e-6f1d-4c55-9a7e-2f1c9e8d7a10", "site=butanta", "quarto=quarto101",
+        "tipo=temperatura", "lugar=quarto", "ocorrido_em=2026-12-03T20:15:00Z", "valor:=23.5",
+    ]
+
+
+def test_comando_porta_manda_estado_e_nao_valor():
+    comando = envio.comando_leitura("http://api:5000", "segredo", LEITURA | {"tipo": "porta", "lugar": "banheiro",
+                                                                          "estado": "aberta", "valor": None})
+    assert comando[-1] == "estado=aberta"
+    assert not any(parte.startswith("valor") for parte in comando)
+
+
+@pytest.mark.parametrize("codigo, saida, erros, esperado", [
+    (0, resposta(201, "CREATED"), "", envio.Resultado("enviada", 201)),
+    (0, resposta(200, "OK"), "", envio.Resultado("enviada", 200)),                       # reenvio
+    (4, resposta(400, "BAD REQUEST", '{"erro": "sensor não cadastrado: x"}'), "",
+     envio.Resultado("rejeitada", 400, "sensor não cadastrado: x")),
+    (4, resposta(401, "UNAUTHORIZED", '{"erro": "chave de API ausente ou inválida"}'), "",
+     envio.Resultado("configuracao", 401, "chave de API ausente ou inválida")),
+    (5, resposta(503, "SERVICE UNAVAILABLE", '{"erro": "banco indisponível"}'), "",
+     envio.Resultado("falha", 503, "banco indisponível")),
+    (2, "", "http: error: Request timed out (5.0s).", envio.Resultado("falha", None, "tempo esgotado esperando a API")),
+    (1, "", "\n" + ERRO_DE_REDE, envio.Resultado("falha", None, ERRO_DE_REDE)),
+])
+def test_interpretar(codigo, saida, erros, esperado):
+    assert envio.interpretar(codigo, saida, erros) == esperado
+
+
+def test_processo_que_nao_termina_e_falha():
+    def demora(comando, **_):
+        raise subprocess.TimeoutExpired(comando, 20)
+    assert envio.executar(["http"], demora).situacao == "falha"
+
+
+def test_rodada_envia_tudo(con):
+    for valor in (21.0, 21.1):
+        banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
+    httpie = HttpieFalso((0, resposta(201, "CREATED")), (0, resposta(201, "CREATED")))
+    assert envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)["enviada"] == 2
+    assert banco_local.contagem(con) == {"pendente": 0, "enviada": 2, "rejeitada": 0}
+    assert [comando[-1] for comando in httpie.comandos] == ["valor:=21.0", "valor:=21.1"]
+
+
+def test_rejeitada_nao_bloqueia_as_seguintes(con):
+    for valor in (21.0, 21.1):
+        banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
+    httpie = HttpieFalso((4, resposta(400, "BAD REQUEST", '{"erro": "x"}')), (0, resposta(201, "CREATED")))
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    assert banco_local.contagem(con) == {"pendente": 0, "enviada": 1, "rejeitada": 1}
+
+
+@pytest.mark.parametrize("codigo, saida", [
+    (5, resposta(503, "SERVICE UNAVAILABLE", '{"erro": "banco indisponível"}')),
+    (1, ""),                                                    # API fora do ar
+    (4, resposta(401, "UNAUTHORIZED", '{"erro": "chave de API ausente ou inválida"}')),
+])
+def test_falha_ou_chave_errada_param_a_rodada_e_mantem_pendente(con, codigo, saida):
+    for valor in (21.0, 21.1):
+        banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
+    httpie = HttpieFalso((codigo, saida))
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    assert len(httpie.comandos) == 1                            # não tentou a segunda
+    tentativas = [linha["tentativas"] for linha in con.execute("SELECT tentativas FROM leitura ORDER BY id_leitura")]
+    assert tentativas == [1, 0]
+    assert banco_local.contagem(con)["pendente"] == 2
+
+
+def test_log_nao_mostra_a_chave():
+    assert "segredo" not in envio._sem_chave(envio.comando_leitura("http://api:5000", "segredo", LEITURA))

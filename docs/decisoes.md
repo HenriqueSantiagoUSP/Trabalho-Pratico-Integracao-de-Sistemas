@@ -10,6 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-03 | Fase 2 | caminho ponta a ponta no Compose: controlador (SQLite) → HTTPie → API Flask com chave → PostgreSQL, resistente à API fora do ar |
 | 2026-12-03 | decisões D1–D9 e Fase 1 | abordagem decidida; contrato da API, MER e DDLs dos dois bancos, testados no SQLite e num PostgreSQL 17 em contêiner; entrega marcada para 2026-12-09 |
 
 ## Decisões vigentes
@@ -19,7 +20,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 | Domínio | monitoramento de idosos em ILPI, o mesmo do projeto integrativo; o controlador simulado faz o papel do hub do quarto | [`arquitetura.md`](arquitetura.md) |
 | Base de código | reaproveitar a tarefa python sql (esquema, entidades, DAOs, API, gerador) | [Herdado da tarefa](#herdado-da-tarefa-python-sql) |
 | Prazo | entrega na quarta, 2026-12-09 | [`roadmap.md`](roadmap.md#calendário-até-a-entrega) |
-| Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; uma `API_KEY` (papéis só se der tempo); chave natural do sensor; uma requisição por leitura; gunicorn; `flask seed`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
+| Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; uma `API_KEY` (papéis só se der tempo); chave natural do sensor; uma requisição por leitura; gunicorn; `flask popular`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
 | Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 9 tabelas e SQLite com 4 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
 | Python | 3.12 no host (uv) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | Dependências | uv no host (`pyproject.toml` + `uv.lock`); `requirements.txt` de cada aplicação gerado do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
@@ -69,7 +70,7 @@ mesmas ideias viram…"). Arquivos apagados no último commit de lá: `git show 
 
 | Peça | Na tarefa (`src/tarefa_python_sql/`) | Uso aqui |
 |---|---|---|
-| Entidades POO (`Entidade`, `Pessoa`, `Idoso`, `Cuidador`, `ILPI`, `Quarto`, `Sensor`, `EventoSensor`, `Gadget`, `HistoricoQuarto`, `Alerta`) com validação, `to_dict()` e auxiliares de data em UTC | `classes.py` | `api/`, sem mudança de interface (não dependem do banco) |
+| ~~Entidades POO (`Entidade`, `Pessoa`, `Idoso`, …) com validação, `to_dict()` e auxiliares de data em UTC~~ | `classes.py` | ~~`api/`, sem mudança de interface~~ (trocado em 2026-12-03: os DAOs devolvem dicionários; ver [Fase 2](#esqueleto-ponta-a-ponta-fase-2-2026-12-03)) |
 | Validação de requisições (`ErroRequisicao`, `ler_json`, `campo`, `campo_data`, `campo_instante`, `referencia`, `buscar_ou_404`) | `api/validacao.py` | `api/`, sem mudança |
 | Rotas em blueprints (`local`, `pessoas`, `vinculos`, `relatorios`), `criar_app()`, erros `{"erro": …}`, 201 com `Location` | `api/rotas_*.py`, `api/__init__.py` | `api/`; só o tratamento de erros de integridade muda |
 | DAOs com SQL explícito e parametrizado, incluindo os de relatório (JOIN, GROUP BY) | `classesDAO.py` | `api/`, portados para psycopg 3 |
@@ -110,7 +111,7 @@ nas escolhas: o que é opcional fica para o fim.
 | D4 | Identificação do sensor pelo controlador | chave natural `site` + `quarto` + `tipo` + `lugar` | o controlador não precisa conhecer ids do servidor; é o endereçamento dos tópicos MQTT do projeto (`idoso/<site>/<quarto>/…`) |
 | D5 | Envio | uma requisição HTTPie por leitura ou alerta; lote fica para o futuro | mais simples de implementar, testar e demonstrar; o volume de um quarto é pequeno |
 | D6 | Servidor WSGI | gunicorn no contêiner da API | a aula 12.1 apresenta o gunicorn como servidor de aplicação; `flask run` é de desenvolvimento |
-| D7 | Cadastro inicial | comando `flask seed` idempotente com Faker (semente 42), porte do `gerador_dados.py`; `sql/` só com a estrutura | reaproveita o gerador; dados coerentes entre si; o enunciado pede em `sql/` só a criação da estrutura |
+| D7 | Cadastro inicial | comando `flask popular` idempotente (o nome era `flask seed` até a Fase 2), com Faker (semente 42) na Fase 4, porte do `gerador_dados.py`; `sql/` só com a estrutura | reaproveita o gerador; dados coerentes entre si; o enunciado pede em `sql/` só a criação da estrutura |
 | D8 | Relatório e diagramas | relatório em LaTeX (MiKTeX, como no projeto); MER e arquitetura em Mermaid nos `docs/` | formato que o grupo já usa; Mermaid é texto versionado e renderiza no GitHub. Como exportar as figuras para o PDF (não há Node na máquina) fica para a Fase 6 |
 | D9 | Controladores no Compose | 2 (dois quartos, mesma imagem, variáveis diferentes) | mostra a API atendendo vários dispositivos; custa só um serviço a mais |
 
@@ -137,3 +138,27 @@ Decisões tomadas ao escrever [`api.md`](api.md), [`banco.md`](banco.md) e os DD
 | SQLite do controlador com `hub` (uma linha), `sensor`, `leitura` e `alerta`, com colunas de envio (outbox) | os dados a transmitir ficam inteiros no SQLite, como pede o enunciado; o envio é retomável |
 | uv com **um projeto** e um grupo de dependências por aplicação (`api`, `controlador`, `dev`), não um workspace | cada grupo vira o `requirements.txt` da pasta (`uv export --only-group`); mais simples que um workspace com pacotes |
 | Testes com pytest: DDL do SQLite em memória; DDL do PostgreSQL contra um banco real indicado por `TESTE_DATABASE_URL` (pulado sem ela), num schema temporário | o teste de integração não toca nos dados do banco e roda igual contra o PostgreSQL do Compose |
+
+## Esqueleto ponta a ponta (Fase 2, 2026-12-03)
+
+Decisões tomadas ao escrever `api/`, `controlador/`, os Dockerfiles e o `docker-compose.yml`.
+
+| Decisão | Por quê |
+|---|---|
+| Na API, os DAOs devolvem dicionários (`dict_row`) montados com JOIN, em vez das entidades POO da tarefa | as respostas precisam de campos de várias tabelas (`site`, `quarto`, `tipo`, `lugar`); evita o N+1 do `_da_linha`; a validação fica em `validacao.py`; o enunciado não pede POO |
+| Pacotes `api/servidor` e `controlador/hub` | nomes em português, sem repetir o nome da pasta; o gunicorn sobe `servidor:criar_app()` e o controlador roda com `python -m hub` |
+| Conexão por parâmetros `POSTGRES_*` (`make_conninfo`), não por URL | a senha pode ter qualquer caractere; as mesmas variáveis do `.env` servem ao contêiner `db` |
+| Pool do psycopg por worker, aberto sem esperar o banco, com `check_connection` | a API sobe antes do banco ficar pronto e se recupera sozinha se ele reiniciar; enquanto isso, as rotas respondem 503 |
+| Instantes no JSON sem fração de segundo | o formato do contrato e do SQLite do controlador |
+| Cadastro inicial como `flask popular`, rodado pelo `CMD` do Dockerfile antes do gunicorn | nome em português, como o `popular.py` da tarefa; idempotente, pode rodar em toda subida, e a API nunca atende sem o cadastro |
+| gunicorn com 2 workers e log de acesso no stdout | `docker compose logs api` mostra cada `POST /leituras` com o `User-Agent: HTTPie/3.2.4`: o uso do HTTPie fica visível |
+| DDL do SQLite montado no contêiner do controlador (`./sql` → `/app/sql`), não copiado para a imagem | uma fonte só para o esquema, como o `db` faz com o DDL do PostgreSQL; o contexto de build de cada imagem continua sendo só a pasta dela |
+| Imagens rodam com um usuário sem privilégio (`app`) | boa prática; o `/data` do controlador é criado com dono `app` para o volume herdar |
+| SIGTERM tratado no controlador | no contêiner o processo é o PID 1, que ignora o SIGTERM sem tratador: o `docker stop` levaria 10 s (agora, 0,4 s) |
+| HTTPie com `--check-status` e `--print=hb`; o resultado vem do código de saída e da linha de status | dá o código HTTP exato e a mensagem `{"erro"}`, que ficam no SQLite (`status_http`, `ultimo_erro`) |
+| 401/403 mantêm a leitura pendente e param a rodada; 5xx e falha de rede também; os outros 4xx rejeitam | chave errada é erro de configuração, não do dado: corrigido o `.env`, tudo é enviado |
+| A chave vai na linha de comando do HTTPie; o log a esconde (`X-API-Key:***`) | o HTTPie não lê cabeçalho de variável de ambiente; dentro do contêiner, só o próprio processo vê os argumentos |
+| Banco local de um quarto recusa outro `SITE`/`QUARTO` | as pendentes seriam enviadas com o quarto errado |
+| Sem chave, rota inexistente responde 401, não 404 | a autenticação vem antes do roteamento: quem não tem a chave não descobre quais rotas existem |
+| `.env-example` só com os nomes, sem comentários | "apenas os nomes das variáveis" (enunciado §3) |
+| Fixtures de teste em vez de `from conftest import …` | com `--import-mode=importlib`, o `conftest` não é importável pelo nome |

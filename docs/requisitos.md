@@ -11,21 +11,21 @@ Situação: *pendente*, *parcial*, *atendido (data; como foi verificado)*, *em a
 
 | ID | Requisito | Origem | Como verificar | Situação |
 |---|---|---|---|---|
-| RE01 | Controlador simulado: os dados a transmitir ficam num banco **SQLite** | §2 | DDL em `sql/`; `sqlite3` no volume do controlador mostra as linhas geradas | parcial: DDL pronto e testado (2026-12-03, testes no PC) |
-| RE02 | Um script Python lê o SQLite e usa **obrigatoriamente o HTTPie** para as requisições à API | §2 | o envio chama o executável `http`; logs do controlador mostram as chamadas; teste no PC com processo falso | pendente |
+| RE01 | Controlador simulado: os dados a transmitir ficam num banco **SQLite** | §2 | DDL em `sql/`; `sqlite3` no volume do controlador mostra as linhas geradas | atendido (2026-12-03): o controlador grava as leituras em `/data/controlador.db` antes de enviar; conferido no contêiner (ponta a ponta) |
+| RE02 | Um script Python lê o SQLite e usa **obrigatoriamente o HTTPie** para as requisições à API | §2 | o envio chama o executável `http`; logs do controlador mostram as chamadas; teste no PC com processo falso | atendido (2026-12-03): `hub/envio.py`; log de acesso da API com `User-Agent: HTTPie/3.2.4` (ponta a ponta) |
 | RE03 | *(opcional)* Faker em script Python popula o SQLite com dados fictícios | §2 | gerador com Faker; contagem de linhas depois da geração | pendente |
-| RE04 | API REST em **Python com Flask** recebe, processa e armazena os dados enviados pelo controlador | §2 | ponta a ponta: a leitura enviada aparece no PostgreSQL | pendente |
-| RE05 | Banco da aplicação relacional, preferencialmente **PostgreSQL** | §2 | serviço `db` com PostgreSQL; DDL em `sql/` | parcial: DDL pronto e testado num PostgreSQL 17 em contêiner (2026-12-03, integração) |
-| RE06 | O SQLite é usado **localmente no contêiner do controlador** | §2 | o arquivo fica num volume só do controlador; nenhum outro serviço o acessa | pendente |
-| RE07 | **Docker Compose** com no mínimo três contêineres: controlador, API e banco | §2 | `docker compose ps` mostra os serviços rodando e saudáveis | pendente |
-| RE08 | **API Key obrigatória** nas requisições à API REST | §2 | sem chave ou com chave errada → 401; com a chave → 2xx (testes no PC e HTTPie) | pendente |
+| RE04 | API REST em **Python com Flask** recebe, processa e armazena os dados enviados pelo controlador | §2 | ponta a ponta: a leitura enviada aparece no PostgreSQL | atendido para leituras (2026-12-03, ponta a ponta); alertas na Fase 4 |
+| RE05 | Banco da aplicação relacional, preferencialmente **PostgreSQL** | §2 | serviço `db` com PostgreSQL; DDL em `sql/` | atendido (2026-12-03): serviço `db` (`postgres:17-alpine`) com o DDL de `sql/` (ponta a ponta) |
+| RE06 | O SQLite é usado **localmente no contêiner do controlador** | §2 | o arquivo fica num volume só do controlador; nenhum outro serviço o acessa | atendido (2026-12-03): volume `dados_controlador`, montado só no `controlador` |
+| RE07 | **Docker Compose** com no mínimo três contêineres: controlador, API e banco | §2 | `docker compose ps` mostra os serviços rodando e saudáveis | atendido (2026-12-03): `db` e `api` saudáveis, `controlador` rodando (ponta a ponta) |
+| RE08 | **API Key obrigatória** nas requisições à API REST | §2 | sem chave ou com chave errada → 401; com a chave → 2xx (testes no PC e HTTPie) | atendido (2026-12-03): testes no PC e HTTPie do host contra o Compose |
 | RE09 | *(a critério do grupo)* autenticação por usuário e controle de acesso | §2 | decisão D3 ([`decisoes.md`](decisoes.md#abordagem-2026-12-03)): uma chave para todos; papéis e 403 só se sobrar tempo (Fase 5) | opcional, previsto |
 | RE10 | Um **único repositório GitHub** | §3 | URL do repositório no relatório | pendente |
-| RE11 | Uma **subpasta por aplicação** com código-fonte, `Dockerfile`, `requirements.txt` e demais configurações e dependências | §3 | `api/` e `controlador/` com os três itens; cada imagem é construída só com o conteúdo da própria pasta | pendente |
+| RE11 | Uma **subpasta por aplicação** com código-fonte, `Dockerfile`, `requirements.txt` e demais configurações e dependências | §3 | `api/` e `controlador/` com os três itens; cada imagem é construída só com o conteúdo da própria pasta | atendido (2026-12-03): `build: ./api` e `build: ./controlador` |
 | RE12 | Uma **subpasta de SQLs**, com um arquivo de criação da estrutura de **cada banco** utilizado | §3 | `sql/` com um arquivo para o PostgreSQL e um para o SQLite; ambos rodam limpos num banco vazio | atendido (2026-12-03): `sql/api_postgres.sql` e `sql/controlador_sqlite.sql`, testados duas vezes seguidas (testes no PC e integração) |
-| RE13 | Na raiz: `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares de execução | §3 | `git ls-files` na raiz | pendente |
+| RE13 | Na raiz: `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares de execução | §3 | `git ls-files` na raiz | parcial: `docker-compose.yml`, `README.md` e `.env-example` (2026-12-03); faltam os scripts auxiliares (Fase 6) |
 | RE14 | `README.md` descreve o sistema, as tecnologias e como reproduzir a execução, com **exemplos de requisições HTTPie** | §3 | reprodução limpa seguindo só o README; cada exemplo HTTPie roda e dá o resultado descrito | pendente |
-| RE15 | `.env-example` contém **apenas os nomes** das variáveis, com valores em branco (ex.: `API_KEY=`) | §3 | toda linha não comentada termina em `=` | pendente |
+| RE15 | `.env-example` contém **apenas os nomes** das variáveis, com valores em branco (ex.: `API_KEY=`) | §3 | toda linha não comentada termina em `=` | atendido (2026-12-03): `API_KEY=`, `POSTGRES_DB=`, `POSTGRES_USER=`, `POSTGRES_PASSWORD=` |
 | RE16 | **Sem `.env` e sem credenciais reais** no GitHub | §3 | conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git) antes de todo push | pendente |
 | RE17 | ZIP **individual** `Nome_Completo_Do_Aluno.zip` com o `.env` preenchido e o relatório PDF | §4 | conferência antes do envio | pendente |
 | RE18 | Relatório PDF com **no máximo cinco páginas** | §4 | `pdfinfo` (Git Bash) | pendente |
