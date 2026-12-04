@@ -10,17 +10,17 @@ virou um requisito verificável em [`docs/requisitos.md`](../docs/requisitos.md)
 |---|---|
 | Disciplina | 0323225 – Fundamentos de Software e Arquitetura (Departamento de Engenharia de Sistemas Eletrônicos, PSI, Escola Politécnica da USP) |
 | Trabalho | Trabalho Prático – Integração de Sistemas |
-| Turma | Piloto A (do padrão de nome do PDF; confirmar) |
-| Prazo | **a confirmar** no e-Disciplinas |
+| Turma | Piloto A (do padrão de nome do PDF) |
+| Prazo | **quarta, 2026-12-09** |
 | Entrega | e-Disciplinas, individual (ZIP por aluno) |
 
-## Equipe (a confirmar)
+## Equipe
 
 A mesma da tarefa python sql e do projeto integrativo:
 
 | Nome | NUSP |
 |---|---|
-| Dimitri Garcia | 16862224 (a tarefa foi entregue com `1682224`; o projeto corrigiu para `16862224`: **confirmar**) |
+| Dimitri Garcia | 16862224 (confirmado; a tarefa python sql foi entregue com o número errado, `1682224`) |
 | Henrique Guimarães Margarido | 5797753 |
 | Henrique Santiago | 16872729 |
 
@@ -56,13 +56,13 @@ referência, a tarefa python sql usou Dimitri, Henrique Santiago, Henrique G. Ma
 | Seção | Fonte no repositório |
 |---|---|
 | Link do GitHub e descrição do sistema | [`README.md`](../README.md), [`docs/arquitetura.md`](../docs/arquitetura.md) |
-| MER do PostgreSQL e do SQLite | `docs/banco.md` e `sql/` (Fase 1) |
+| MER do PostgreSQL e do SQLite | [`docs/banco.md`](../docs/banco.md) e `sql/` |
 | Diagrama de arquitetura | [`docs/arquitetura.md`](../docs/arquitetura.md) e `docker-compose.yml` |
-| Endpoints e autenticação | `docs/api.md` (Fase 1) |
+| Endpoints e autenticação | [`docs/api.md`](../docs/api.md) |
 | Fluxo de armazenamento local e transmissão | [`docs/arquitetura.md`](../docs/arquitetura.md#fluxo-do-controlador-armazenamento-local-e-transmissão) |
 
-O formato (LaTeX ou Markdown → PDF) e a ferramenta dos diagramas são a decisão D8
-([`docs/decisoes.md`](../docs/decisoes.md#em-aberto)).
+Formato (decisão D8, [`docs/decisoes.md`](../docs/decisoes.md#abordagem-2026-12-03)): relatório em LaTeX, com o MER e
+a arquitetura vindos dos diagramas Mermaid de `docs/`. Como exportar as figuras fica para a Fase 6.
 
 ## Arquivos desta pasta
 

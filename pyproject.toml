@@ -1,0 +1,39 @@
+[project]
+name = "integracao-ilpi"
+version = "0.1.0"
+description = "Controlador simulado, API Flask e PostgreSQL para o monitoramento de idosos em ILPI"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+# Um grupo por aplicação: cada um vira o requirements.txt da pasta dela, com as versões do uv.lock
+# (comando em docs/desenvolvimento.md). O grupo dev inclui os dois e é o instalado por padrão no host.
+[dependency-groups]
+api = [
+    "flask>=3.1",
+    "gunicorn>=23",
+    "psycopg[binary,pool]>=3.2",
+]
+controlador = [
+    "faker>=37",
+    "httpie>=3.2",
+]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+    { include-group = "api" },
+    { include-group = "controlador" },
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "api/tests", "controlador/tests"]
+addopts = "--import-mode=importlib"
+pythonpath = ["api", "controlador"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"

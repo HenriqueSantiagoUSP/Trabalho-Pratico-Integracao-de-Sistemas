@@ -1,11 +1,12 @@
 # Arquitetura
 
 Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e fluxo de dados. O contrato da API
-(rotas e payloads) fica em `api.md` e o esquema dos bancos em `banco.md`, ambos da Fase 1. A fase atual está em
+(rotas e payloads) fica em [`api.md`](api.md) e o esquema dos bancos em [`banco.md`](banco.md). A fase atual está em
 [`estado.md`](estado.md).
 
-> **Situação: *proposto*.** Tudo abaixo é a proposta de 2026-12-03 e depende das decisões D1–D9
-> ([`decisoes.md`](decisoes.md#em-aberto)). Ao implementar, cada parte passa a *implementado* e depois a *testado*.
+> **Situação: *decidido*, ainda não implementado.** A abordagem foi decidida em 2026-12-03 (D1–D9,
+> [`decisoes.md`](decisoes.md#abordagem-2026-12-03)); os dois bancos já têm DDL testado (Fase 1). Ao implementar,
+> cada parte passa a *implementado* e depois a *testado*.
 
 ## Visão geral
 
@@ -33,7 +34,7 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
    PostgreSQL guarda os dados.
 2. **Um banco por serviço** (aula 7.1, onde o banco compartilhado é "não recomendado"): o SQLite é só do
    controlador e o PostgreSQL é só da API. Nenhum serviço lê o banco do outro; tudo passa pela API.
-3. **Contrato explícito:** `api.md` (Fase 1) é a fonte única das rotas e dos payloads.
+3. **Contrato explícito:** [`api.md`](api.md) é a fonte única das rotas e dos payloads.
 4. **Camadas na API** (aula 8.1): rotas (HTTP/JSON) → validação → DAO (SQL) → conexão.
 5. **Entrega pelo menos uma vez, com servidor idempotente:** o controlador reenvia até ter confirmação, e o servidor
    reconhece o que já recebeu, para não duplicar.
@@ -42,9 +43,9 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 
 | Componente | Contêiner | Imagem | Responsabilidade | Dados |
 |---|---|---|---|---|
-| Controlador simulado | `controlador` | construída de `controlador/` (`python:3.12-slim` + HTTPie) | simular o hub do quarto: gerar leituras e alertas, guardar no SQLite, enviar os pendentes com HTTPie | SQLite em volume próprio |
+| Controlador simulado | `controlador` (dois, um por quarto: D9) | construída de `controlador/` (`python:3.12-slim` + HTTPie) | simular o hub do quarto: gerar leituras e alertas, guardar no SQLite, enviar os pendentes com HTTPie | SQLite em volume próprio |
 | API | `api` | construída de `api/` (`python:3.12-slim` + gunicorn) | autenticar (API Key), validar, gravar e consultar | nenhum (sem estado) |
-| Banco da aplicação | `db` | `postgres` (imagem oficial, versão fixada na Fase 2) | persistência relacional; estrutura criada por `sql/` no primeiro start (`/docker-entrypoint-initdb.d`) | volume próprio |
+| Banco da aplicação | `db` | `postgres:17-alpine` (imagem oficial) | persistência relacional; estrutura criada por `sql/` no primeiro start (`/docker-entrypoint-initdb.d`) | volume próprio |
 
 ## Interfaces e protocolos
 

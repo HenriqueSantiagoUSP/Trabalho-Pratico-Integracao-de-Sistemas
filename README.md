@@ -20,21 +20,24 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 └──────────────────────┘                              └──────────────────────┘          └──────────────┘
 ```
 
-> **Em construção.** A estrutura e o plano estão prontos; o código começa na Fase 1. Em que etapa estamos:
-> [`docs/estado.md`](docs/estado.md). O que falta: [`docs/pendencias.md`](docs/pendencias.md).
+> **Em construção** (entrega em 2026-12-09). O contrato da API, o modelo dos bancos e os DDLs estão prontos e
+> testados; o código das aplicações começa na Fase 2. Em que etapa estamos: [`docs/estado.md`](docs/estado.md). O
+> que falta: [`docs/pendencias.md`](docs/pendencias.md).
 
 ## Estrutura
 
 ```
 .
-├── api/                 aplicação servidora Flask: código, Dockerfile, requirements.txt      (Fase 1/2)
-├── controlador/         controlador simulado: SQLite, gerador, envio com HTTPie              (Fase 1/2)
-├── sql/                 criação da estrutura de cada banco (PostgreSQL e SQLite)             (Fase 1)
-├── docs/                documentação de acompanhamento (estado, pendências, decisões, ...)
+├── api/                 aplicação servidora Flask: código, Dockerfile, requirements.txt      (código na Fase 2)
+├── controlador/         controlador simulado: SQLite, gerador, envio com HTTPie              (código na Fase 2)
+├── sql/                 criação da estrutura de cada banco (PostgreSQL e SQLite)
+├── tests/               testes dos DDLs de sql/ (pytest)
+├── docs/                documentação: contrato da API, bancos, arquitetura, estado, pendências, ...
 ├── relatorio/           enunciado, índice da entrega e relatório
 ├── aulas/               slides da disciplina (fora do git); índice em aulas/README.md
 ├── docker-compose.yml   os três contêineres                                                  (Fase 2)
-└── .env-example         nomes das variáveis de ambiente, sem valores                         (Fase 2)
+├── .env-example         nomes das variáveis de ambiente, sem valores                         (Fase 2)
+└── pyproject.toml       dependências de desenvolvimento (uv); uv.lock fixa as versões
 ```
 
 ## Tecnologias
@@ -49,16 +52,18 @@ conferir que os dados chegaram.
 
 ## Exemplos de requisições HTTPie
 
-*A preencher na Fase 6*, a partir do contrato em `docs/api.md` (Fase 1).
+*A preencher na Fase 6*, a partir do contrato em [`docs/api.md`](docs/api.md).
 
 ## Documentação
 
 - [`docs/estado.md`](docs/estado.md): em que etapa estamos e como cada coisa foi verificada.
 - [`docs/pendencias.md`](docs/pendencias.md): o que falta fazer.
 - [`docs/roadmap.md`](docs/roadmap.md): o plano em fases.
+- [`docs/api.md`](docs/api.md): contrato da API (rotas, payloads, códigos, chave de API).
+- [`docs/banco.md`](docs/banco.md): MER do PostgreSQL e do SQLite.
 - [`docs/arquitetura.md`](docs/arquitetura.md): componentes, contêineres, protocolos e fluxo do controlador.
 - [`docs/requisitos.md`](docs/requisitos.md): o enunciado como lista verificável.
-- [`docs/decisoes.md`](docs/decisoes.md): decisões vigentes e em aberto, com o porquê.
+- [`docs/decisoes.md`](docs/decisoes.md): decisões e o porquê de cada uma.
 - [`docs/desenvolvimento.md`](docs/desenvolvimento.md): como o grupo trabalha: regras, git, ambiente e comandos.
 - [`relatorio/README.md`](relatorio/README.md): enunciado, entrega e equipe.
 - [`aulas/README.md`](aulas/README.md): índice dos slides e onde cada um se aplica.

@@ -9,7 +9,8 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 | Quando | Marco | Decisão marcante |
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
-| 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9 em aberto) |
+| 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-03 | decisões D1–D9 e Fase 1 | abordagem decidida; contrato da API, MER e DDLs dos dois bancos, testados no SQLite e num PostgreSQL 17 em contêiner; entrega marcada para 2026-12-09 |
 
 ## Decisões vigentes
 
@@ -17,12 +18,15 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | Domínio | monitoramento de idosos em ILPI, o mesmo do projeto integrativo; o controlador simulado faz o papel do hub do quarto | [`arquitetura.md`](arquitetura.md) |
 | Base de código | reaproveitar a tarefa python sql (esquema, entidades, DAOs, API, gerador) | [Herdado da tarefa](#herdado-da-tarefa-python-sql) |
+| Prazo | entrega na quarta, 2026-12-09 | [`roadmap.md`](roadmap.md#calendário-até-a-entrega) |
+| Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; uma `API_KEY` (papéis só se der tempo); chave natural do sensor; uma requisição por leitura; gunicorn; `flask seed`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
+| Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 9 tabelas e SQLite com 4 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
 | Python | 3.12 no host (uv) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | Dependências | uv no host (`pyproject.toml` + `uv.lock`); `requirements.txt` de cada aplicação gerado do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | PostgreSQL | em contêiner; publicado no host em `127.0.0.1:5433` | [`desenvolvimento.md`](desenvolvimento.md#ambiente) |
 | Portas | API em `127.0.0.1:5000` | [`desenvolvimento.md`](desenvolvimento.md#ambiente) |
 | Git | branch `main`; commits em pt-BR terminando em "Verificado: …"; e-mail noreply | [`desenvolvimento.md`](desenvolvimento.md#git) |
-| Documentação | o mesmo conjunto do projeto: estado, pendências, roadmap, decisões, requisitos, arquitetura; contrato em `api.md` (Fase 1) | [`desenvolvimento.md`](desenvolvimento.md#como-trabalhamos) |
+| Documentação | o mesmo conjunto do projeto: estado, pendências, roadmap, decisões, requisitos, arquitetura, desenvolvimento; contrato em `api.md`, esquema em `banco.md` | [`desenvolvimento.md`](desenvolvimento.md#como-trabalhamos) |
 | Material da disciplina | slides fora do git, com índice versionado; enunciado versionado em `relatorio/` | [Repositório](#repositório-e-documentação-2026-12-03) |
 
 ## Ambiente de desenvolvimento (2026-12-03)
@@ -79,8 +83,8 @@ mesmas ideias viram…"). Arquivos apagados no último commit de lá: `git show 
 |---|---|
 | `INTEGER PRIMARY KEY` → `GENERATED ALWAYS AS IDENTITY`, mantendo `INSERT … RETURNING` | plano do próprio grupo (README da tarefa, "Decisões do esquema") |
 | Datas em `TEXT` com `CHECK (col IS date(col))` → `DATE` e `TIMESTAMPTZ` (UTC) | tipos nativos; o psycopg devolve `date`/`datetime` e os conversores do DAO deixam de ser necessários |
-| Sem `STRICT`; `CHECK … GLOB` → `id_gadget ~ '^[0-9a-f]{6}$'`; `CURRENT_TIMESTAMP` → `now()` | sintaxe do PostgreSQL; o índice parcial único e as regras de `ON DELETE` passam sem mudança |
-| `tipo` e `estado`: `CHECK` ou `ENUM`; decidir na Fase 1 | o plano do grupo citava `ENUM` ou tabela de domínio |
+| Sem `STRICT`; `CHECK … GLOB` → `id_pulseira ~ '^[0-9a-f]{6}$'`; `CURRENT_TIMESTAMP` → `now()` | sintaxe do PostgreSQL; o índice parcial único e as regras de `ON DELETE` passam sem mudança |
+| `tipo` e `estado` com `CHECK`, não `ENUM` (o plano do grupo citava `ENUM` ou tabela de domínio) | ver [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
 | `alerta.tipo` corrigido: `vestivel_offline` → `pulseira_offline`, e entra `ajuda` | o `protocolo.md` do projeto mudou em 2026-11-17 e a tarefa ficou desatualizada |
 | Placeholders `?`/`:nome` → `%s`/`%(nome)s`; `julianday(…)` → `EXTRACT(EPOCH FROM …)`; `date(x)` → `x::date`; `sqlite_master` → `to_regclass(…)` | dialeto e driver |
 | Singleton `sqlite3` por thread → pool do psycopg 3 com `dict_row`; transações com `with conn.transaction():` | no psycopg 3, `with conn:` **fecha** a conexão ao sair, em vez de só delimitar a transação (armadilha ao portar `transferir` e `inserir_varios`) |
@@ -93,19 +97,43 @@ mesmas ideias viram…"). Arquivos apagados no último commit de lá: `git show 
   várias consultas por alerta. Nas listas, trocar por JOIN.
 - O README da tarefa dizia "Python 3.10 ou superior" e o `pyproject.toml` exigia 3.15; aqui a versão é uma só (3.12).
 
-## Em aberto
+## Abordagem (2026-12-03)
 
-Decisões a fechar com o grupo **antes da Fase 1** (lista em [`pendencias.md`](pendencias.md)). Cada uma vem com a
-recomendação; ao decidir, mova a linha para "Decisões vigentes" e para a seção do tema, com a data.
+Decidida pelo grupo em 2026-12-03, a partir das opções levantadas na Fase 0. O prazo (entrega em 2026-12-09) pesou
+nas escolhas: o que é opcional fica para o fim.
 
-| # | Decisão | Opções | Recomendação | Por quê |
-|---|---|---|---|---|
-| D1 | Escopo do domínio no PostgreSQL | (a) as 9 tabelas da tarefa; (b) só o núcleo da ingestão (ILPI, quarto, sensor, evento, alerta) | (a), mas com a ingestão ponta a ponta antes do resto (Fase 2) | "bancos de dados" é critério de avaliação; o esquema já existe e só precisa do porte |
-| D2 | Acesso ao PostgreSQL | (a) DAO + SQL explícito com psycopg 3; (b) Flask-SQLAlchemy | (a) | é o padrão das aulas 6.1 e 8.1 ("sem SQLAlchemy") e reaproveita os DAOs da tarefa; a aula 12.1 usa SQLAlchemy só para trocar SQLite por PostgreSQL |
-| D3 | Autenticação e controle de acesso | (a) uma `API_KEY` para tudo; (b) uma chave por papel (controlador envia; consulta lê; admin cadastra); (c) chave por controlador guardada como hash no banco + matriz de permissões | (a) na Fase 2; (b) ou (c) na Fase 5, se der tempo | o enunciado exige só a chave; a aula 11.1 (slides 32–33) mostra chave por sensor e matriz de permissões, o que valoriza o critério "uso da chave" |
-| D4 | Como o controlador identifica o sensor | (a) chave natural `site` + `quarto` + `tipo` + `lugar`; (b) `id_sensor` do servidor | (a) | o controlador não precisa conhecer IDs do servidor; é o mesmo endereçamento dos tópicos MQTT do projeto (`idoso/<site>/<quarto>/…`) |
-| D5 | Envio | (a) uma requisição HTTPie por leitura; (b) lote (array JSON) | (a); lote no futuro | mais simples de implementar, de testar e de demonstrar no README; o volume de um quarto é pequeno |
-| D6 | Servidor WSGI no contêiner | (a) gunicorn; (b) `flask run` | (a) | a aula 12.1 apresenta o gunicorn como servidor de aplicação; o `flask run` é só de desenvolvimento |
-| D7 | Cadastro inicial (ILPIs, quartos, sensores, idosos, pulseiras) | (a) comando `flask seed` idempotente com Faker (porte do `gerador_dados.py`); (b) `INSERT`s num SQL de carga | (a); `sql/` fica só com a estrutura, como pede o enunciado | reaproveita o gerador; dados coerentes entre si (quartos com capacidade, uma pulseira por idoso) |
-| D8 | Relatório e diagramas | relatório: (a) LaTeX, como no projeto; (b) Markdown → PDF. Diagramas: (a) Mermaid; (b) draw.io | a combinar com o grupo | o relatório tem só 5 páginas; Mermaid renderiza no GitHub e fica versionado como texto; o MER da tarefa está em draw.io |
-| D9 | Quantos controladores no Compose | (a) 1; (b) 2 (dois quartos, mesma imagem, variáveis diferentes) | (b), se não custar caro | mostra que a API atende vários dispositivos e, com D3 (c), chaves distintas por dispositivo |
+| # | Decisão | Escolha | Por quê |
+|---|---|---|---|
+| D1 | Escopo do domínio no PostgreSQL | as 9 tabelas da tarefa, com a ingestão ponta a ponta antes do resto (Fase 2) | "bancos de dados" é critério de avaliação; o esquema já existe e só precisa do porte |
+| D2 | Acesso ao PostgreSQL | DAO + SQL explícito com psycopg 3, sem ORM | padrão das aulas 6.1 e 8.1 ("sem SQLAlchemy"); reaproveita os DAOs da tarefa; a aula 12.1 usa SQLAlchemy só para trocar SQLite por PostgreSQL |
+| D3 | Autenticação | uma `API_KEY` no cabeçalho `X-API-Key` (Fase 2); chave por papel ou por controlador, com 403, só se sobrar tempo na Fase 5 | o enunciado exige só a chave; a aula 11.1 (slides 32–33) mostra chave por sensor e matriz de permissões, que valorizam o critério "uso da chave" |
+| D4 | Identificação do sensor pelo controlador | chave natural `site` + `quarto` + `tipo` + `lugar` | o controlador não precisa conhecer ids do servidor; é o endereçamento dos tópicos MQTT do projeto (`idoso/<site>/<quarto>/…`) |
+| D5 | Envio | uma requisição HTTPie por leitura ou alerta; lote fica para o futuro | mais simples de implementar, testar e demonstrar; o volume de um quarto é pequeno |
+| D6 | Servidor WSGI | gunicorn no contêiner da API | a aula 12.1 apresenta o gunicorn como servidor de aplicação; `flask run` é de desenvolvimento |
+| D7 | Cadastro inicial | comando `flask seed` idempotente com Faker (semente 42), porte do `gerador_dados.py`; `sql/` só com a estrutura | reaproveita o gerador; dados coerentes entre si; o enunciado pede em `sql/` só a criação da estrutura |
+| D8 | Relatório e diagramas | relatório em LaTeX (MiKTeX, como no projeto); MER e arquitetura em Mermaid nos `docs/` | formato que o grupo já usa; Mermaid é texto versionado e renderiza no GitHub. Como exportar as figuras para o PDF (não há Node na máquina) fica para a Fase 6 |
+| D9 | Controladores no Compose | 2 (dois quartos, mesma imagem, variáveis diferentes) | mostra a API atendendo vários dispositivos; custa só um serviço a mais |
+
+## Modelo de dados e contrato (Fase 1, 2026-12-03)
+
+Decisões tomadas ao escrever [`api.md`](api.md), [`banco.md`](banco.md) e os DDLs de `sql/`.
+
+| Decisão | Por quê |
+|---|---|
+| Tabelas renomeadas no porte: `gadget` → `pulseira` (`id_pulseira`), `evento_sensor` → `leitura` (`id_leitura`), `alerta.id_mqtt` → `alerta.id_origem` | nomes do domínio iguais às rotas (`/pulseiras`, `/leituras`) e ao MER do relatório; aqui não há MQTT |
+| `tipo` e `estado` com `CHECK`, não `ENUM` | mesma sintaxe no SQLite e no PostgreSQL; o DDL pode rodar de novo (`CREATE TYPE` não tem `IF NOT EXISTS`); mudar a lista é trocar uma restrição |
+| Leitura com **exatamente um** de `estado` e `valor` (a tarefa exigia pelo menos um) | temperatura tem valor; porta e presença têm estado; os dois juntos são erro |
+| `leitura.valor` em `DOUBLE PRECISION`, não `REAL` | com `REAL`, a média do relatório de temperatura (calculada em double) dá `23.399999618530273` em vez de `23.4`; confirmado com um erro plantado no teste |
+| `leitura.id_origem UUID UNIQUE`, com `DEFAULT gen_random_uuid()`, e `recebido_em` | o UUID vem do controlador e deduplica reenvios; o default serve ao cadastro inicial; `recebido_em` mostra a latência do envio |
+| `alerta` ganha `detalhe`, `recebido_em` e `atualizado_em`; `UNIQUE (id_quarto, id_origem)` | o `detalhe` vem do protocolo do projeto; o alerta é atualizado pelo hub (upsert) e pelo atendimento |
+| `site`, `codigo` e `lugar` só com `[a-z0-9_]` | são chaves naturais usadas pelo controlador; evita "Butantã" × "butanta" |
+| Instantes no JSON em ISO 8601 com fuso (`2026-12-03T20:15:00Z`); a tarefa usava `AAAA-MM-DD HH:MM:SS` | fuso explícito; é o formato padrão de APIs; o SQLite do controlador guarda o mesmo texto |
+| `POST /leituras` e `POST /alertas` idempotentes: o reenvio devolve **200** sem duplicar | entrega pelo menos uma vez (o controlador reenvia até ter confirmação) sem duplicata no servidor |
+| Sensor, quarto ou pulseira não cadastrados no corpo → **400** | o erro está no corpo, não na URL; mesma regra do `referencia()` da tarefa |
+| `POST /alertas` faz upsert; o `PUT /alertas` da tarefa sai | o hub informa o alerta e depois o encerramento; o cuidador encerra por `/alertas/<id>/resolucao` |
+| DDLs com `IF NOT EXISTS`; o do PostgreSQL numa transação | podem rodar de novo sem erro; uma falha no meio não deixa o banco pela metade |
+| Arquivos `sql/api_postgres.sql` e `sql/controlador_sqlite.sql` | um por banco, como pede o enunciado; o nome diz de quem é o banco |
+| PostgreSQL 17 (`postgres:17-alpine`) | versão estável com suporte longo; a imagem 18 mudou o caminho do volume de dados, uma armadilha a evitar no prazo curto |
+| SQLite do controlador com `hub` (uma linha), `sensor`, `leitura` e `alerta`, com colunas de envio (outbox) | os dados a transmitir ficam inteiros no SQLite, como pede o enunciado; o envio é retomável |
+| uv com **um projeto** e um grupo de dependências por aplicação (`api`, `controlador`, `dev`), não um workspace | cada grupo vira o `requirements.txt` da pasta (`uv export --only-group`); mais simples que um workspace com pacotes |
+| Testes com pytest: DDL do SQLite em memória; DDL do PostgreSQL contra um banco real indicado por `TESTE_DATABASE_URL` (pulado sem ela), num schema temporário | o teste de integração não toca nos dados do banco e roda igual contra o PostgreSQL do Compose |

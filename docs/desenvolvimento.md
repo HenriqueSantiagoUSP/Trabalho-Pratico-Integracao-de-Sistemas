@@ -71,7 +71,44 @@ O uv gerencia o ambiente de desenvolvimento no host: `pyproject.toml` e `uv.lock
 contêineres **não** usam uv: instalam pelo `requirements.txt` de cada aplicação, gerado do `uv.lock`, para que as
 versões sejam as mesmas do host. Python **3.12** nos dois lados (`.python-version` e `python:3.12-slim`).
 
-*Comandos detalhados na Fase 1, quando o `pyproject.toml` existir.*
+As dependências ficam em grupos no `pyproject.toml`, um por aplicação: `api`, `controlador` e `dev` (pytest, ruff e
+os dois anteriores; é o instalado por padrão).
+
+```
+uv sync                     # cria/atualiza o .venv (Python 3.12 baixado pelo uv) com o grupo dev
+uv run pytest               # testes (os de integração são pulados sem TESTE_DATABASE_URL)
+uv run ruff check .         # estilo (PEP 8 e afins)
+uv run http --version       # HTTPie do host
+```
+
+**Mudou uma dependência?** Edite o grupo no `pyproject.toml` (ou `uv add --group api <pacote>`), rode `uv lock` e
+regenere os dois `requirements.txt`, que são o que os contêineres instalam. Commit dos três juntos:
+```
+uv export --only-group api --no-hashes --no-emit-project -o api/requirements.txt
+uv export --only-group controlador --no-hashes --no-emit-project -o controlador/requirements.txt
+```
+
+## Testes
+
+| Onde | O quê | Como rodar |
+|---|---|---|
+| `tests/` | DDLs de `sql/`: o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real | `uv run pytest` |
+| `api/tests/`, `controlador/tests/` | testes de cada aplicação (a partir da Fase 2) | `uv run pytest` |
+
+Os testes de integração (PostgreSQL) só rodam com a variável `TESTE_DATABASE_URL`. Eles criam um schema próprio e o
+apagam no fim, sem tocar no resto do banco. Para rodá-los sem o Compose, suba um PostgreSQL descartável na 5433
+(PowerShell):
+```
+$senha = [guid]::NewGuid().ToString('N')
+docker run -d --rm --name pg-teste -e POSTGRES_PASSWORD=$senha -p 127.0.0.1:5433:5432 postgres:17-alpine
+$env:TESTE_DATABASE_URL = "postgresql://postgres:$senha@127.0.0.1:5433/postgres"
+uv run pytest
+docker stop pg-teste        # o --rm apaga o contêiner
+```
+Espere alguns segundos entre o `docker run` e o `pytest` (o PostgreSQL inicializa duas vezes na primeira subida).
+
+Para conferir que um teste pega o defeito que diz pegar, **plante o erro** numa cópia (por exemplo, troque
+`DOUBLE PRECISION` por `REAL` no DDL), veja o teste falhar e restaure o arquivo.
 
 ## Docker Compose
 
