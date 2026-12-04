@@ -3,9 +3,8 @@
 *.env
 !.env-example
 
-# Slides das aulas: material dos professores, ficam só no disco. O índice (nosso) é versionado.
-aulas/*
-!aulas/README.md
+# Slides das aulas e o índice deles: ficam só no disco, fora do repositório.
+aulas/
 
 # Bancos locais (o SQLite do controlador é gerado; o PostgreSQL vive em volume do Docker)
 *.db

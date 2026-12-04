@@ -32,7 +32,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 | Portas | API em `127.0.0.1:5000` | [`desenvolvimento.md`](desenvolvimento.md#ambiente) |
 | Git | branch `main`; commits em pt-BR terminando em "Verificado: …"; e-mail noreply | [`desenvolvimento.md`](desenvolvimento.md#git) |
 | Documentação | o mesmo conjunto do projeto: estado, pendências, roadmap, decisões, requisitos, arquitetura, desenvolvimento; contrato em `api.md`, esquema em `banco.md` | [`desenvolvimento.md`](desenvolvimento.md#como-trabalhamos) |
-| Material da disciplina | slides fora do git, com índice versionado; enunciado versionado em `relatorio/` | [Repositório](#repositório-e-documentação-2026-12-03) |
+| Material da disciplina | slides e o índice deles fora do git (desde 2026-12-04); enunciado versionado em `relatorio/` | [Repositório](#repositório-e-documentação-2026-12-03) |
 
 ## Ambiente de desenvolvimento (2026-12-03)
 
@@ -59,7 +59,8 @@ desenvolvimento tem um PostgreSQL instalado, que não será usado).
 | `api.md` e `banco.md` só na Fase 1 | escritos depois de fechar D1–D5, o contrato não muda logo em seguida |
 | `requisitos.md` com a rastreabilidade do enunciado | os critérios de avaliação (§5) viram uma lista verificável antes da entrega |
 | Identidade git local com o e-mail noreply do GitHub | o projeto precisou reescrever o histórico para tirar o e-mail pessoal (2026-11-23); aqui já começa certo |
-| Slides fora do git, índice (`aulas/README.md`) versionado | os slides são material dos professores (mesma decisão do projeto, 2026-11-16); o índice é nosso e orienta o grupo |
+| ~~Slides fora do git, índice (`aulas/README.md`) versionado~~ (trocado em 2026-12-04) | os slides são material dos professores (mesma decisão do projeto, 2026-11-16); o índice é nosso e orienta o grupo |
+| Pasta `aulas/` inteira fora do git, índice incluído (2026-12-04) | o grupo preferiu não publicar a pasta no GitHub; os slides de cada tema estão citados em [`desenvolvimento.md`](desenvolvimento.md#como-trabalhamos) e nas decisões. O índice antigo continua no histórico do git |
 | Enunciado versionado em `relatorio/` | como os enunciados em `projeto/relatorios/` |
 | `.env-example` com hífen e valores em branco | nome e formato exatos do enunciado (§3); o `.env.example` com placeholders do projeto não serve aqui |
 | Branch única `main` | trabalho pequeno, de um grupo de três; o projeto também trabalha numa branch só |

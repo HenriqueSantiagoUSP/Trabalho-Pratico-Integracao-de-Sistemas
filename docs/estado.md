@@ -77,6 +77,17 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-04 — Pasta `aulas/` fora do GitHub
+
+- **Objetivo:** não publicar a pasta `aulas/`. Os slides já ficavam fora; o índice (`aulas/README.md`) era
+  versionado.
+- **Feito:**
+  - `aulas/` inteira no `.gitignore`; o índice saiu do git e continua só no disco;
+  - `desenvolvimento.md` e `roadmap.md` citam as aulas sem link; a decisão antiga foi riscada em `decisoes.md`;
+  - o relatório não citava a pasta: o PDF e os ZIPs não mudam.
+- **Verificado:** `git ls-files` sem `aulas/`; links relativos dos `.md` versionados apontando para arquivos
+  versionados (script); testes passando; clone do GitHub sem a pasta.
+
 ### 2026-12-04 — Fase 7: GitHub, PDF e ZIPs
 
 - **Objetivo:** publicar o repositório e deixar a entrega pronta. Repositório: https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas. Ordem dos NUSPs: alfabética.

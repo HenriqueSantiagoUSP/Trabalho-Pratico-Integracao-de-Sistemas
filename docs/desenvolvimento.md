@@ -24,9 +24,9 @@ Como o grupo trabalha neste repositório: regras de documentação, git, ambient
   traz o MER. Se código e documento divergirem, aponte a divergência em vez de escolher um lado em silêncio.
 - **Enunciado primeiro:** antes de fechar uma fase ou preparar a entrega, confira [`requisitos.md`](requisitos.md).
   Requisito do enunciado em conflito com `docs/` ou com o código: aponte o conflito antes de seguir.
-- **Aulas:** antes de escrever rotas Flask, API Key, DAO/SQL, Dockerfile ou Compose, leia o slide indicado em
-  [`aulas/README.md`](../aulas/README.md) e siga o padrão dele. Onde o slide não cobre, decida e registre em
-  [`decisoes.md`](decisoes.md).
+- **Aulas:** antes de escrever rotas Flask, API Key, DAO/SQL, Dockerfile ou Compose, siga o padrão do slide da
+  aula correspondente (8.1 Flask, 11.1 API Key, 6.1 e 8.1 DAO/SQL, 12.1 Docker e Compose). Os slides ficam só
+  no disco de cada um. Onde o slide não cobre, decida e registre em [`decisoes.md`](decisoes.md).
 - **Segredos:** nunca versione `.env`, senha, chave de API ou o ZIP da entrega. O `.env-example` tem **só os nomes**
   das variáveis, com valor em branco (`API_KEY=`), como exige o enunciado.
 - **Testes:** lógica pura (validação, regras do controlador, montagem do comando HTTPie, mapeamento de erros) tem

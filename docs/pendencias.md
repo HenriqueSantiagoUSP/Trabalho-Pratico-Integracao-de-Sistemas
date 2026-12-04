@@ -37,6 +37,11 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Concluído
 
+- [x] **2026-12-04 — Pasta `aulas/` fora do GitHub.**
+  - O índice dos slides deixou de ser versionado (a pasta inteira está no `.gitignore`); `desenvolvimento.md` e
+    `roadmap.md` citam as aulas sem link.
+  - Verificado: `git ls-files` sem `aulas/`; links relativos dos `.md` versionados conferidos por script; testes
+    passando; clone do GitHub sem a pasta.
 - [x] **2026-12-04 — Fase 7 (preparação): GitHub, PDF e ZIPs.**
   - Repositório no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas), com o histórico conferido antes do push. Relatório com o link e a equipe em ordem
     alfabética; PDF com o nome padrão; `.env` da entrega; três ZIPs em `entrega/`.

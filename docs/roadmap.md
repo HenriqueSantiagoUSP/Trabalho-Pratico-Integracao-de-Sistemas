@@ -27,8 +27,8 @@ controlador (D9). Nada do que o enunciado exige entra nessa lista.
 1. **Contrato antes do código.** [`api.md`](api.md) e os DDLs de `sql/` (Fase 1) vêm antes de qualquer rota ou DAO.
 2. **Caminho ponta a ponta cedo.** Uma leitura percorre controlador → HTTPie → API → PostgreSQL (Fase 2) antes de
    qualquer parte ser completada: o risco do trabalho está na integração (rede do Compose, ordem de subida, chave).
-3. **Seguir as aulas.** O padrão do slide correspondente ([`aulas/README.md`](../aulas/README.md)); onde o slide não
-   cobre, decidir e registrar em [`decisoes.md`](decisoes.md).
+3. **Seguir as aulas.** O padrão do slide correspondente; onde o slide não cobre, decidir e registrar em
+   [`decisoes.md`](decisoes.md).
 4. **Reaproveitar a tarefa python sql** em vez de reescrever; o porte para PostgreSQL está em
    [`decisoes.md`](decisoes.md#herdado-da-tarefa-python-sql).
 5. **Sempre reproduzível.** A partir da Fase 2, toda fase termina com `docker compose up --build` funcionando a
@@ -36,7 +36,7 @@ controlador (D9). Nada do que o enunciado exige entra nessa lista.
 
 ## Fase 0 — Estrutura e documentação
 
-- Git, `docs/`, índices de `relatorio/` e `aulas/`.
+- Git, `docs/` e índice de `relatorio/`.
 
 **Pronto quando:** qualquer integrante entende o trabalho, as regras e o próximo passo só pelos arquivos.
 
