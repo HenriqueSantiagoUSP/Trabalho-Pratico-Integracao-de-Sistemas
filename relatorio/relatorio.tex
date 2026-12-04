@@ -1,0 +1,203 @@
+% Relatório do Trabalho Prático – Integração de Sistemas (0323225). Até 5 páginas (enunciado §4).
+% Compilar, desta pasta:  python gerar_mer.py  (se sql/ mudou)  e  latexmk -pdf relatorio.tex
+% Fontes do conteúdo: docs/arquitetura.md, docs/banco.md (MER gerado de sql/), docs/api.md.
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.7cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+% ---- a preencher na entrega -----------------------------------------------------------------------------------
+\newcommand{\repositorio}{\textbf{[link do repositório no GitHub]}}
+\newcommand{\equipe}{%
+  Dimitri Garcia (NUSP 16862224) \quad Henrique Guimarães Margarido (NUSP 5797753) \quad
+  Henrique Santiago (NUSP 16872729)}
+% ---------------------------------------------------------------------------------------------------------------
+
+\newcommand{\cod}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Trabalho Prático -- Integração de Sistemas}\\[2pt]
+  0323225 -- Fundamentos de Software e Arquitetura \quad·\quad Escola Politécnica da USP\\[2pt]
+  \small\equipe\\[2pt]
+  Repositório: \repositorio
+\end{center}
+
+\section{Descrição do sistema}
+
+O projeto integrativo do grupo é uma rede de sensores para monitorar idosos em ILPIs (Instituições de Longa
+Permanência para Idosos). Em cada quarto, um \emph{hub} (ESP32) lê as portas, a presença e a temperatura, recebe a
+pulseira do residente, que detecta quedas, e avisa a central. Este trabalho simula esse caminho com quatro contêineres
+orquestrados pelo Docker Compose:
+
+\begin{itemize}
+  \item \textbf{dois controladores simulados} (\cod{controlador-101} e \cod{controlador-102}), um por quarto: a cada
+    10~s simulam os sensores e os alertas do quarto com o Faker, guardam tudo num \textbf{SQLite} local e enviam o que
+    estiver pendente à API com o \textbf{HTTPie};
+  \item a \textbf{API REST} (\cod{api}), em Flask servido pelo gunicorn: confere a chave de API, valida, grava e
+    consulta; também atende o cadastro, a resolução de alertas por um cuidador e relatórios;
+  \item o \textbf{banco da aplicação} (\cod{db}), PostgreSQL~17, acessado só pela API, com o psycopg~3.
+\end{itemize}
+
+Tecnologias: Python~3.12, Flask~3.1, gunicorn, PostgreSQL~17, SQLite, HTTPie~3.2, Faker, Docker Compose; no
+desenvolvimento, uv, pytest e ruff. Para reproduzir, basta Docker e Python: \cod{python subir.py} cria o \cod{.env}
+(se faltar), sobe tudo e espera a API ficar saudável; \cod{python demonstrar.py} percorre a API com o HTTPie e
+\cod{python conferir.py} compara o SQLite de cada controlador com o PostgreSQL.
+
+\section{Arquitetura}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{figuras/arquitetura.png}
+  \caption{Aplicações, contêineres, bancos, interfaces e protocolos. Cada serviço é acessado pelo nome dentro da
+    rede do Compose.}
+\end{figure}
+
+\vspace{-4pt}
+Cliente-servidor em três camadas: o controlador é o cliente, a API concentra as regras e o PostgreSQL guarda os
+dados. Cada serviço tem o próprio banco (o SQLite é só do controlador, o PostgreSQL só da API) e tudo passa pela API.
+Dentro dela, as camadas são rotas (HTTP/JSON) $\to$ validação $\to$ DAOs com SQL parametrizado $\to$ pool de
+conexões. A subida segue a saúde dos serviços: \cod{db} (\cod{pg\_isready}) $\to$ \cod{api} (\cod{GET /saude}) $\to$
+controladores. Os dados ficam em volumes nomeados, e só a API (\cod{127.0.0.1:5000}) e o banco (\cod{127.0.0.1:5433},
+para os testes) publicam portas, e só na própria máquina.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l l X@{}}
+  \toprule
+  De $\to$ para & Protocolo & Endereço & Autenticação \\
+  \midrule
+  controlador $\to$ api & HTTP/1.1 + JSON, rede interna & \cod{http://api:5000} & \cod{X-API-Key}, chave do papel controlador \\
+  usuário $\to$ api & HTTP/1.1 + JSON & \cod{http://127.0.0.1:5000} & \cod{X-API-Key}, chave de administração ou consulta \\
+  api $\to$ db & protocolo do PostgreSQL sobre TCP & \cod{db:5432} & usuário e senha do \cod{.env} \\
+  controlador $\to$ SQLite & arquivo local (\cod{sqlite3}) & \cod{/data/controlador.db} (volume) & -- \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Bancos de dados}
+
+O esquema de cada banco está em \cod{sql/} (um arquivo de criação por banco); os diagramas abaixo são gerados desses
+arquivos. Notação do diagrama de esquema: chave primária sublinhada; seta da chave estrangeira para a tabela
+referenciada; marcas PK, FK, UK (única), U1 (única em conjunto) e N (aceita nulo).
+
+\begin{figure}[h]
+  \centering
+  \resizebox{\linewidth}{!}{\input{mer_postgres.tex}}
+  \caption{MER do PostgreSQL, o banco da API (\cod{sql/api\_postgres.sql}).}
+\end{figure}
+
+\vspace{-4pt}
+O cadastro segue a ILPI: quartos, sensores, idosos (com o quarto atual e o histórico de estadias), pulseiras e
+cuidadores. As leituras e os alertas chegam dos controladores. Restrições garantidas pelo próprio banco: tipos e
+estados só com os valores do protocolo do projeto (\cod{CHECK}); leitura com exatamente um de \cod{estado} (porta,
+presença) e \cod{valor} (temperatura); alerta ativo sem \cod{fim} e encerrado com \cod{fim}; no máximo uma estadia
+aberta por idoso (índice único parcial). Para que um reenvio não duplique dados, a leitura tem o \cod{id\_origem}
+(UUID gerado no controlador) único, e o alerta é único por quarto e \cod{id\_origem}.
+
+\begin{figure}[h]
+  \centering
+  \resizebox{\linewidth}{!}{\input{mer_sqlite.tex}}
+  \caption{MER do SQLite de cada controlador (\cod{sql/controlador\_sqlite.sql}). \cod{hub} tem uma linha só: o
+    quarto do controlador.}
+\end{figure}
+
+\vspace{-4pt}
+No SQLite, leituras e alertas carregam as colunas do envio: \cod{situacao} (pendente, enviada, rejeitada),
+\cod{tentativas}, \cod{proxima\_tentativa\_em}, \cod{enviada\_em}, \cod{status\_http} e \cod{ultimo\_erro}. Os dados a
+transmitir ficam inteiros no SQLite, e o envio pode ser retomado a qualquer momento.
+
+\section{API REST}
+
+JSON em UTF-8; instantes em ISO~8601 com fuso, devolvidos em UTC (\cod{2026-12-08T20:15:00Z}); erros no corpo
+\cod{\{"erro": "..."\}}. Criação: 201 com \cod{Location}; exclusão: 204; dados inválidos ou referência inexistente: 400;
+recurso da URL inexistente: 404; conflito (duplicado, registro em uso, quarto cheio, alerta já encerrado): 409.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{6.2cm} X l@{}}
+  \toprule
+  Método & Rota & Finalidade & Papel \\
+  \midrule
+  GET & \cod{/saude} & a API está no ar e fala com o banco & público \\
+  POST & \cod{/leituras} & ingestão de uma leitura; reenvio do mesmo \cod{id\_origem} devolve 200 & controlador \\
+  POST & \cod{/alertas} & ingestão de um alerta: cria (201) ou atualiza o estado (200) & controlador \\
+  GET & \cod{/leituras}, \cod{/leituras/<id>} & leituras, com filtros (quarto, sensor, tipo, desde, limite) & consulta \\
+  GET & \cod{/alertas}, \cod{/alertas/<id>} & alertas, com filtros (estado, quarto, tipo, limite) & consulta \\
+  GET & \cod{/alertas/<id>/ocupantes} & quem estava no quarto no dia do alerta & consulta \\
+  POST & \cod{/alertas/<id>/resolucao} & um cuidador da mesma ILPI encerra o alerta & administração \\
+  GET, POST & \cod{/ilpis}, \cod{/quartos}, \cod{/sensores}, \cod{/idosos}, \cod{/cuidadores}, \cod{/pulseiras} & cadastro: lista (com filtros) e criação & consulta (GET) \\
+  GET, PUT, DELETE & os mesmos seis, \cod{/<id>} & lê, substitui e apaga (409 se em uso) & administração \\
+  POST & \cod{/idosos/<id>/transferencia} & troca de quarto, com histórico, numa transação & administração \\
+  GET & \cod{/idosos/<id>/historico}, \cod{/ilpis/<id>/idosos}, \cod{/quartos/<id>/leituras} & histórico, residentes, últimas leituras & consulta \\
+  GET & \cod{/relatorios/alertas-ativos}, \cod{atendimentos}, \cod{temperatura} & relatórios (JOIN e GROUP BY) & consulta \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Autenticação.} Toda rota exige o cabeçalho \cod{X-API-Key}, menos \cod{/saude}. A conferência é global
+(\cod{before\_request}) e compara em tempo constante (\cod{hmac.compare\_digest}). Cada chave do \cod{.env} tem um
+papel: \cod{API\_KEY}, administração, pode tudo; \cod{API\_KEY\_CONTROLADOR} só envia (\cod{POST /leituras} e
+\cod{/alertas}); \cod{API\_KEY\_CONSULTA} só lê (\cod{GET}). Sem chave ou com chave desconhecida: \textbf{401}; chave
+válida sem permissão para a operação: \textbf{403}. Sem \cod{API\_KEY} a API não sobe. Assim, o processo automático
+não usa a chave de administração. Os testes geram a matriz de permissões a partir da lista de rotas da própria
+aplicação, então uma rota nova não escapa da verificação.
+
+\section{Fluxo do controlador: armazenamento local e transmissão}
+
+\begin{enumerate}
+  \item \textbf{Gerar.} A cada rodada, um passo da simulação do quarto, sorteado pelo Faker:
+    \begin{itemize}
+      \item uma temperatura, em passeio aleatório;
+      \item uma leitura a cada mudança de porta ou de presença;
+      \item alertas: de temperatura, com histerese, e sorteados (queda, ajuda, banheiro prolongado…), com
+        desfecho ("estou bem", resolvido pelo hub ou à espera de um cuidador).
+    \end{itemize}
+    Num banco novo, 1~h de histórico fictício.
+  \item \textbf{Guardar.} Tudo entra no SQLite numa transação, como \cod{pendente}; cada leitura ganha um UUID. Um
+    alerta que muda de estado volta a \cod{pendente}.
+  \item \textbf{Enviar.} Até 50 pendentes por rodada, alertas primeiro, cada um com o HTTPie como subprocesso (sem
+    shell), por exemplo:\\[1pt]
+    {\footnotesize\ttfamily http --check-status --print=hb POST http://api:5000/leituras X-API-Key:...\\
+    \hspace*{2em}id\_origem=... site=butanta quarto=quarto101 tipo=temperatura lugar=quarto ocorrido\_em=... valor:=23.5}
+  \item \textbf{Decidir pelo resultado}: o código de saída do HTTPie e a linha de status da resposta.
+    \begin{itemize}
+      \item 2xx: \cod{enviada};
+      \item 400, 404 ou 409: \cod{rejeitada}, com a mensagem guardada;
+      \item 401 ou 403 (chave mal configurada), 5xx, tempo esgotado ou erro de rede: continua \cod{pendente}.
+    \end{itemize}
+    Depois de uma falha, o envio inteiro espera 10, 20, 40… até 300~s.
+  \item \textbf{Deduplicar no servidor.} Se a confirmação se perder, o reenvio é reconhecido pelo \cod{id\_origem} (ou
+    por quarto + \cod{id\_origem}, no alerta): 200 sem duplicar.
+\end{enumerate}
+
+\section{Verificação}
+
+\begin{itemize}
+  \item 188 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso); a matriz de chaves em todas
+    as rotas; injeção de SQL; e, contra um PostgreSQL real, os DDLs, o cadastro, as consultas e os relatórios.
+  \item Ponta a ponta no Compose: com a API parada por 40~s e religada, o SQLite de cada controlador e o PostgreSQL
+    foram comparados item por item (\cod{conferir.py}). Nenhuma leitura ou alerta se perdeu ou duplicou.
+  \item Conferências de segurança automáticas: SQL só com parâmetros (análise do código), \cod{.env} fora do git,
+    \cod{.env-example} só com os nomes, portas só em \cod{127.0.0.1}, contêineres sem \cod{root}. Nenhuma chave
+    aparece nos logs.
+  \item Reprodução limpa: um clone novo do repositório sobe e passa na demonstração e na conferência só com os
+    passos do README.
+\end{itemize}
+
+\end{document}

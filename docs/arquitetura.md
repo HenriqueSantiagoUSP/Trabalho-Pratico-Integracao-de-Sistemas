@@ -11,23 +11,35 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 
 ## Visão geral
 
+```mermaid
+flowchart TB
+    usuario(["usuário ou painel<br/>(HTTPie)"])
+    subgraph compose["Docker Compose: rede interna, serviços acessados pelo nome"]
+        subgraph c101["contêiner controlador-101"]
+            direction TB
+            sim1["simulação do hub<br/>(Faker)"] --> sq1[("SQLite<br/>(volume próprio)")] --> env1["envio dos pendentes<br/>(HTTPie)"]
+        end
+        subgraph c102["contêiner controlador-102"]
+            direction TB
+            sim2["simulação do hub<br/>(Faker)"] --> sq2[("SQLite<br/>(volume próprio)")] --> env2["envio dos pendentes<br/>(HTTPie)"]
+        end
+        subgraph capi["contêiner api"]
+            api["API REST: Flask + gunicorn<br/>X-API-Key com papéis"]
+        end
+        subgraph cdb["contêiner db"]
+            pg[("PostgreSQL 17<br/>(volume próprio)")]
+        end
+    end
+    env1 -- "HTTP/JSON, api:5000<br/>POST /leituras e /alertas" --> api
+    env2 -- "HTTP/JSON, api:5000" --> api
+    usuario -- "HTTP/JSON<br/>127.0.0.1:5000" --> api
+    api -- "TCP 5432<br/>(psycopg 3)" --> pg
 ```
-                              rede do Docker Compose
-  ┌──────────────────────────────┐                      ┌──────────────────────────────┐                ┌───────────────────────┐
-  │ controlador  (hub simulado)  │   HTTP/JSON          │ api  (Flask + gunicorn)      │  protocolo do  │ db  (PostgreSQL)      │
-  │                              │   HTTPie em          │                              │  PostgreSQL    │                       │
-  │  gerador (Faker + simulação) │   subprocesso        │  before_request: X-API-Key   │  (TCP 5432)    │  esquema: sql/        │
-  │        │                     │ ──────────────────►  │  rotas → validação → DAO     │ ─────────────► │  ILPI, quartos,       │
-  │        ▼                     │   POST /leituras     │        → pool psycopg 3      │                │  sensores, eventos,   │
-  │  SQLite /data (outbox)       │   POST /alertas      │                              │                │  alertas, ...         │
-  │        │                     │   X-API-Key: …       │  GET /saude (público)        │                │                       │
-  │        ▼                     │                      │  GET consultas e relatórios  │                │                       │
-  │  envio: pendentes → HTTPie   │                      │                              │                │                       │
-  └──────────────────────────────┘                      └──────────────────────────────┘                └───────────────────────┘
-     volume: dados do controlador                          host: 127.0.0.1:5000                            host: 127.0.0.1:5433
-                                                                       ▲                                   volume: dados do banco
-                                                                       │ HTTPie no host (consultas, demonstração)
-```
+
+Volumes: `dados_controlador_101`, `dados_controlador_102` e `dados_postgres`. Portas no host, só em `127.0.0.1`: a API
+em 5000 e o PostgreSQL em 5433 (para os testes de integração). Os controladores não publicam porta: só falam com a
+API, pela rede interna. Os controladores usam a chave do papel controlador; o usuário, a de administração ou a de
+consulta ([`api.md`](api.md#autenticação)).
 
 ### Princípios
 
