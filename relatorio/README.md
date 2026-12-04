@@ -13,7 +13,7 @@ virou um requisito verificável em [`docs/requisitos.md`](../docs/requisitos.md)
 | Turma | Piloto A (do padrão de nome do PDF) |
 | Prazo | **quarta, 2026-12-09** |
 | Entrega | e-Disciplinas, individual (ZIP por aluno) |
-| Repositório | https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas |
+| Repositório | https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas |
 
 ## Equipe
 
@@ -38,7 +38,7 @@ Ordem no nome do PDF e no relatório: **alfabética**, a da tabela acima (defini
 | §2 Banco da aplicação | relacional, preferencialmente PostgreSQL | serviço `db`, `sql/` (RE05) | atendido (2026-12-03) |
 | §2 Docker Compose | no mínimo 3 contêineres: controlador, API, banco | `docker-compose.yml` (RE07) | atendido (2026-12-03): 4 contêineres |
 | §2 Chave de API | obrigatória nas requisições; usuário e controle de acesso a critério do grupo | `api/servidor/autenticacao.py` (RE08, RE09; decisão D3): chave por papel, 401 e 403 | atendido (2026-12-04) |
-| §3 Repositório | um único repositório GitHub; uma subpasta por aplicação (código, `Dockerfile`, `requirements.txt`); subpasta de SQLs com a criação de cada banco; na raiz `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares | estrutura do repositório (RE10–RE13) | atendido (2026-12-04): https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas |
+| §3 Repositório | um único repositório GitHub; uma subpasta por aplicação (código, `Dockerfile`, `requirements.txt`); subpasta de SQLs com a criação de cada banco; na raiz `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares | estrutura do repositório (RE10–RE13) | atendido (2026-12-04): https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas |
 | §3 README | sistema, tecnologias, como reproduzir, exemplos HTTPie | [`README.md`](../README.md) (RE14) | atendido (2026-12-04): exemplos rodados contra o Compose; reprodução limpa a partir de um clone |
 | §3 `.env-example` | só os nomes das variáveis, valores em branco (`API_KEY=`); sem `.env` nem credenciais no GitHub | raiz; `.gitignore` (RE15, RE16) | atendido; conferido por `tests/test_seguranca.py` e antes do push |
 | §4 Relatório | PDF de no máximo 5 páginas: link do GitHub e descrição; MER dos bancos; diagrama de arquitetura (aplicações, contêineres, bancos, interfaces, protocolos); endpoints (métodos, finalidades, autenticação) e fluxo de armazenamento local e transmissão do controlador | [`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`](Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf) (RE18–RE22) | pronto (2026-12-04): 4 páginas, com o link do repositório |

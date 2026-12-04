@@ -38,7 +38,7 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 ## Concluído
 
 - [x] **2026-12-04 — Fase 7 (preparação): GitHub, PDF e ZIPs.**
-  - Repositório no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas), com o histórico conferido antes do push. Relatório com o link e a equipe em ordem
+  - Repositório no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas), com o histórico conferido antes do push. Relatório com o link e a equipe em ordem
     alfabética; PDF com o nome padrão; `.env` da entrega; três ZIPs em `entrega/`.
   - Verificado:
     - clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py` e 189 testes;

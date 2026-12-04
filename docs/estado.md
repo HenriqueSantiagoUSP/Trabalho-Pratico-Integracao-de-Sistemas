@@ -15,7 +15,7 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
-**Fase 7 preparada (2026-12-04):** o repositório está no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas). O relatório tem o link e a equipe em
+**Fase 7 preparada (2026-12-04):** o repositório está no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas). O relatório tem o link e a equipe em
 ordem alfabética. O PDF tem o nome padrão (`relatorio/Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), e os três ZIPs estão prontos em `entrega/`. Um clone
 do GitHub, com o `.env` do ZIP, sobe, passa na demonstração, na conferência e nos 189 testes.
 
@@ -79,7 +79,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ### 2026-12-04 — Fase 7: GitHub, PDF e ZIPs
 
-- **Objetivo:** publicar o repositório e deixar a entrega pronta. Repositório: https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas. Ordem dos NUSPs: alfabética.
+- **Objetivo:** publicar o repositório e deixar a entrega pronta. Repositório: https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas. Ordem dos NUSPs: alfabética.
 - **Feito:**
   - relatório:
     - o link do repositório e a equipe em ordem alfabética;
