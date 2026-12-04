@@ -16,30 +16,19 @@ Um item só sai daqui quando o critério dele foi cumprido. Se ele pede ponta a 
 Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); rastreabilidade em
 [`requisitos.md`](requisitos.md).
 
-- [ ] **Definir a ordem dos NUSPs** no nome do PDF (a mesma nas três submissões).
-- [ ] **Criar o repositório no GitHub** (Henrique Santiago cria) e configurar o `remote`. Antes do primeiro push,
-  rodar a conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git).
-- [ ] **Relatório PDF**: pronto em 4 páginas ([`relatorio/Trabalho_Pratico_...pdf`](../relatorio/Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf)); faltam o link do
-  GitHub e a ordem dos NUSPs (Fase 7).
-- [ ] **ZIP individual** de cada integrante, com o `.env` preenchido e o PDF (Fase 7).
+- [ ] **Enviar o ZIP no e-Disciplinas, cada integrante o seu**, até quarta, 2026-12-09. Os três estão em `entrega/`
+  (fora do git): `Dimitri_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`, `Henrique_Santiago.zip`.
+  - Antes, conferir o nome completo de cada um (o enunciado pede `Nome_Completo_Do_Aluno.zip`) e renomear, se
+    preciso.
+  - Cada ZIP tem o `.env` e o mesmo PDF (`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), que não pode ser alterado depois de um integrante entregar.
 
 ## Revisão do grupo
 
-- [ ] **Revisar o contrato** ([`api.md`](api.md)) e o modelo ([`banco.md`](banco.md)): tudo já está implementado e
-  testado; ajustes pedidos pelo grupo entram antes da Fase 6.
-- [ ] **Preencher o `.env` da entrega** com as três chaves (`API_KEY`, `API_KEY_CONTROLADOR`, `API_KEY_CONSULTA`),
-  diferentes entre si, e os dados do banco: é o arquivo que vai no ZIP de cada integrante.
-
-## Fase 7 — Entrega (até qua 09/12)
-
-Na ordem, depois das decisões do grupo acima:
-- [ ] **Link no relatório**: preencher `\repositorio` no topo de `relatorio/relatorio.tex` (e a ordem em `\equipe`,
-  se mudar), compilar e conferir que continua com até 5 páginas.
-- [ ] **PDF com o nome padrão**: `Trabalho_Pratico_Fundamentos_Piloto_A_NUSP1_NUSP2_NUSP3.pdf`, na ordem definida.
-- [ ] **Push**: antes, a conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git); depois, conferir
-  no GitHub que o README e a figura aparecem.
-- [ ] **ZIP de cada integrante**: `Nome_Completo_Do_Aluno.zip` com o `.env` preenchido e o PDF (o mesmo nos três).
-- [ ] **Reprodução a partir do GitHub**: clonar do GitHub e rodar `subir.py`, `demonstrar.py` e `conferir.py`.
+- [ ] **Revisar o relatório, o contrato** ([`api.md`](api.md)) **e o modelo** ([`banco.md`](banco.md)). Se algo mudar,
+  depois de corrigir:
+  1. gerar o PDF de novo (`relatorio/README.md`) e copiá-lo para o nome padrão;
+  2. refazer os três ZIPs;
+  3. fazer o push.
 
 ## Futuro (sem data)
 
@@ -48,6 +37,12 @@ Na ordem, depois das decisões do grupo acima:
 
 ## Concluído
 
+- [x] **2026-12-04 — Fase 7 (preparação): GitHub, PDF e ZIPs.**
+  - Repositório no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas), com o histórico conferido antes do push. Relatório com o link e a equipe em ordem
+    alfabética; PDF com o nome padrão; `.env` da entrega; três ZIPs em `entrega/`.
+  - Verificado:
+    - clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py` e 189 testes;
+    - PDF idêntico nos três ZIPs.
 - [x] **2026-12-04 — Fase 6: documentação de entrega.**
   - Scripts auxiliares (`subir.py`, `demonstrar.py`, `conferir.py`), README final com exemplos HTTPie, relatório em
     LaTeX (4 páginas, MER gerado dos DDLs, figura exportada do Mermaid dos docs).

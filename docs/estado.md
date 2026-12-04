@@ -15,6 +15,10 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Fase 7 preparada (2026-12-04):** o repositório está no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas). O relatório tem o link e a equipe em
+ordem alfabética. O PDF tem o nome padrão (`relatorio/Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), e os três ZIPs estão prontos em `entrega/`. Um clone
+do GitHub, com o `.env` do ZIP, sobe, passa na demonstração, na conferência e nos 189 testes.
+
 **Fase 6 concluída (2026-12-04):**
 - scripts auxiliares na raiz (`subir.py`, `demonstrar.py`, `conferir.py`);
 - README final, com exemplos HTTPie conferidos;
@@ -54,13 +58,9 @@ leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas pron
 
 **Entrega: quarta, 2026-12-09** (calendário em [`roadmap.md`](roadmap.md#calendário-até-a-entrega)).
 
-**Próximo passo:** Fase 7, a entrega. Depende de decisões do grupo ([`pendencias.md`](pendencias.md)):
-1. criar o repositório no GitHub;
-2. definir a ordem dos NUSPs;
-3. revisar o contrato e o relatório.
-
-Depois, por aqui: pôr o link no relatório, compilar o PDF com o nome padrão, conferir a atribuição e os segredos do
-histórico, fazer o push e montar o `.env` da entrega.
+**Próximo passo:** só o envio. Cada integrante envia no e-Disciplinas o seu ZIP, que está em `entrega/` (fora do
+git), até quarta, 2026-12-09. Antes, confirmar o nome completo no nome do ZIP. Se o grupo mudar algo depois da
+revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md)).
 
 ## Situação por fase
 
@@ -73,9 +73,40 @@ histórico, fazer o push e montar o `.env` da entrega.
 | 4 | API completa (porte da tarefa, consultas, cadastro inicial, testes) | feito | integração (167 testes, também contra o banco do Compose), ponta a ponta pelo HTTPie do host, subida do zero (diário de 2026-12-04) |
 | 5 | Segurança e controle de acesso | feito | testes no PC (124) e integração (188), matriz de chaves pelo HTTPie do host, segredos ausentes dos logs, erros plantados (diário de 2026-12-04) |
 | 6 | Documentação de entrega (README final, scripts, relatório) | feito; faltam no relatório o link do GitHub e a ordem dos NUSPs | exemplos do README rodados, `demonstrar.py` e `conferir.py`, reprodução limpa a partir de um clone, relatório compilado em 4 páginas (diário de 2026-12-04) |
-| 7 | Entrega (GitHub, PDF, ZIPs) | não iniciada | — |
+| 7 | Entrega (GitHub, PDF, ZIPs) | pronto; falta o envio dos ZIPs por cada integrante | clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py`, 189 testes (diário de 2026-12-04) |
 
 ## Diário
+
+### 2026-12-04 — Fase 7: GitHub, PDF e ZIPs
+
+- **Objetivo:** publicar o repositório e deixar a entrega pronta. Repositório: https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas. Ordem dos NUSPs: alfabética.
+- **Feito:**
+  - relatório:
+    - o link do repositório e a equipe em ordem alfabética;
+    - compilado e copiado para o nome padrão (`relatorio/Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`);
+    - o `relatorio.pdf` da compilação passou a ficar fora do git;
+  - `.env` da entrega: as 10 variáveis do `.env-example`. As chaves de administração, controlador e consulta são
+    diferentes entre si, e a senha do banco é aleatória; as opcionais ficam em branco;
+  - os três ZIPs em `entrega/` (fora do git): `Dimitri_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`,
+    `Henrique_Santiago.zip`, cada um com o `.env` e o mesmo PDF;
+  - antes do primeiro push, o histórico foi reescrito para tirar dois caminhos locais (`C:/Users/...`) que estavam em
+    versões antigas de `arquitetura.md` e `decisoes.md`. O conteúdo atual não mudou, e um backup foi feito antes;
+  - `remote` configurado e push da branch `main`;
+  - o relatório dizia 188 testes; agora são 189 (o teste do `subir.py`). O PDF e os ZIPs foram refeitos.
+- **Verificado:**
+  - antes do push, em todas as revisões:
+    - nenhuma atribuição nas mensagens;
+    - nenhum `.env` versionado;
+    - nenhum dos valores secretos do `.env`;
+    - nenhum e-mail pessoal nem caminho local;
+    - autor e committer só com o e-mail noreply;
+  - o GitHub ficou no mesmo commit que o local (`git ls-remote`);
+  - clone do GitHub numa pasta nova, com o `.env` extraído do ZIP, num projeto Compose próprio:
+    - `subir.py` subiu tudo; `demonstrar.py` com 16 de 16 passos no código esperado; `conferir.py` conferiu os
+      dois quartos;
+    - `uv run pytest` passou nos 189 testes contra o banco desse Compose;
+    - depois, `down -v --rmi local` sem sobras;
+  - o PDF de cada ZIP é idêntico, byte a byte, ao do repositório; 4 páginas.
 
 ### 2026-12-04 — Fase 6: documentação de entrega
 
