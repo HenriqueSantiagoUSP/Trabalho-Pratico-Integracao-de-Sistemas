@@ -16,7 +16,8 @@ from .validacao import ErroRequisicao
 
 registro = logging.getLogger(__name__)
 
-_MENSAGENS_HTTP = {404: "rota não encontrada", 405: "método não permitido nesta rota"}
+_MENSAGENS_HTTP = {404: "rota não encontrada", 405: "método não permitido nesta rota",
+                   413: "corpo da requisição grande demais"}
 
 
 def _erro_de_integridade(erro: errors.IntegrityError) -> tuple[int, str]:

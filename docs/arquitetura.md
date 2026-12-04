@@ -52,8 +52,8 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 
 | De → para | Protocolo | Endereço | Autenticação | Formato |
 |---|---|---|---|---|
-| controlador → api | HTTP/1.1 sobre TCP, na rede do Compose | `http://api:5000` | cabeçalho `X-API-Key` | JSON |
-| host → api (demonstração, consultas) | HTTP/1.1 | `http://127.0.0.1:5000` | cabeçalho `X-API-Key` | JSON |
+| controlador → api | HTTP/1.1 sobre TCP, na rede do Compose | `http://api:5000` | cabeçalho `X-API-Key`, chave do papel controlador (só envia) | JSON |
+| host → api (demonstração, consultas) | HTTP/1.1 | `http://127.0.0.1:5000` | cabeçalho `X-API-Key`, chave de administração ou de consulta | JSON |
 | api → db | protocolo do PostgreSQL sobre TCP | `db:5432` | usuário e senha do `.env` | SQL parametrizado |
 | host → db (testes de integração) | protocolo do PostgreSQL | `127.0.0.1:5433` | usuário e senha do `.env` | SQL |
 | controlador → SQLite | arquivo local, biblioteca `sqlite3` | `/data/…` no volume | — | SQL parametrizado |

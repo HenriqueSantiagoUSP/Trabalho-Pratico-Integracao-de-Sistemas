@@ -26,16 +26,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 - [ ] **Revisar o contrato** ([`api.md`](api.md)) e o modelo ([`banco.md`](banco.md)): tudo já está implementado e
   testado; ajustes pedidos pelo grupo entram antes da Fase 6.
-
-## Fase 5 — Segurança (seg 07/12)
-
-- [ ] **Matriz de testes da chave** em todas as rotas: sem chave, chave errada e chave certa, gerada a partir da
-  lista de rotas da própria API (`GET /`), para nenhuma rota nova escapar.
-- [ ] **Revisão do SQL**: nenhum valor montado em texto (só `psycopg.sql` com nomes fixos e `%s`); conferir também o
-  controlador.
-- [ ] **Segredos e portas**: `.env` fora do git e do histórico; `docker compose ps` só com portas em `127.0.0.1`; a
-  chave não aparece em log (o controlador já a esconde).
-- [ ] *Se sobrar tempo (D3):* chave por papel (controlador só envia; consulta só lê) e 403.
+- [ ] **Preencher o `.env` da entrega** com as três chaves (`API_KEY`, `API_KEY_CONTROLADOR`, `API_KEY_CONSULTA`),
+  diferentes entre si, e os dados do banco: é o arquivo que vai no ZIP de cada integrante.
 
 ## Fases 6 e 7
 
@@ -56,6 +48,15 @@ Itens detalhados ao começar cada fase; o escopo está em [`roadmap.md`](roadmap
 
 ## Concluído
 
+- [x] **2026-12-04 — Fase 5: segurança.**
+  - Chaves por papel com 403; matriz de testes em todas as rotas (tirada da aplicação); conferências automáticas
+    (SQL só com parâmetros, `.env-example`, portas, contêineres sem root, `.env` fora do git); injeção de SQL testada;
+    limite de corpo; 500 sem detalhes.
+  - Verificado:
+    - integração: 188 testes;
+    - erros plantados pegos (o de prefixo, depois de reforçar a matriz);
+    - matriz pelo HTTPie do host;
+    - nenhum segredo nos logs.
 - [x] **2026-12-04 — Fase 4: API completa.**
   - CRUD do cadastro, transferência com histórico, consultas com filtros, resolução de alertas por cuidador,
     ocupantes, relatórios; cadastro inicial com a segunda ILPI e os cuidadores.

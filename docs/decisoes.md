@@ -10,6 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-04 | Fase 5 | chaves por papel com 403, matriz de testes gerada das rotas, conferências de segurança automáticas, limite de corpo |
 | 2026-12-04 | Fase 4 | API completa: CRUD do cadastro, consultas, transferência, resolução de alertas por cuidador, relatórios; cadastro inicial com a segunda ILPI e cuidadores |
 | 2026-12-03 | Fase 3 | dois controladores com simulação completa (Faker), alertas com upsert, espera exponencial; a API deduz o idoso do alerta |
 | 2026-12-03 | Fase 2 | caminho ponta a ponta no Compose: controlador (SQLite) → HTTPie → API Flask com chave → PostgreSQL, resistente à API fora do ar |
@@ -22,7 +23,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 | Domínio | monitoramento de idosos em ILPI, o mesmo do projeto integrativo; o controlador simulado faz o papel do hub do quarto | [`arquitetura.md`](arquitetura.md) |
 | Base de código | reaproveitar a tarefa python sql (esquema, entidades, DAOs, API, gerador) | [Herdado da tarefa](#herdado-da-tarefa-python-sql) |
 | Prazo | entrega na quarta, 2026-12-09 | [`roadmap.md`](roadmap.md#calendário-até-a-entrega) |
-| Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; uma `API_KEY` (papéis só se der tempo); chave natural do sensor; uma requisição por leitura; gunicorn; `flask popular`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
+| Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; chave por papel com 403; chave natural do sensor; uma requisição por leitura; gunicorn; `flask popular`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
 | Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 9 tabelas e SQLite com 4 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
 | Python | 3.12 no host (uv) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | Dependências | uv no host (`pyproject.toml` + `uv.lock`); `requirements.txt` de cada aplicação gerado do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
@@ -109,7 +110,7 @@ nas escolhas: o que é opcional fica para o fim.
 |---|---|---|---|
 | D1 | Escopo do domínio no PostgreSQL | as 9 tabelas da tarefa, com a ingestão ponta a ponta antes do resto (Fase 2) | "bancos de dados" é critério de avaliação; o esquema já existe e só precisa do porte |
 | D2 | Acesso ao PostgreSQL | DAO + SQL explícito com psycopg 3, sem ORM | padrão das aulas 6.1 e 8.1 ("sem SQLAlchemy"); reaproveita os DAOs da tarefa; a aula 12.1 usa SQLAlchemy só para trocar SQLite por PostgreSQL |
-| D3 | Autenticação | uma `API_KEY` no cabeçalho `X-API-Key` (Fase 2); chave por papel ou por controlador, com 403, só se sobrar tempo na Fase 5 | o enunciado exige só a chave; a aula 11.1 (slides 32–33) mostra chave por sensor e matriz de permissões, que valorizam o critério "uso da chave" |
+| D3 | Autenticação | uma `API_KEY` no cabeçalho `X-API-Key` (Fase 2); na Fase 5, chave por papel (administração, controlador, consulta) com 403 | o enunciado exige só a chave; a aula 11.1 (slides 32–33) mostra chave por sensor e matriz de permissões, que valorizam o critério "uso da chave" |
 | D4 | Identificação do sensor pelo controlador | chave natural `site` + `quarto` + `tipo` + `lugar` | o controlador não precisa conhecer ids do servidor; é o endereçamento dos tópicos MQTT do projeto (`idoso/<site>/<quarto>/…`) |
 | D5 | Envio | uma requisição HTTPie por leitura ou alerta; lote fica para o futuro | mais simples de implementar, testar e demonstrar; o volume de um quarto é pequeno |
 | D6 | Servidor WSGI | gunicorn no contêiner da API | a aula 12.1 apresenta o gunicorn como servidor de aplicação; `flask run` é de desenvolvimento |
@@ -205,3 +206,17 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 | Ocupantes do alerta pela data UTC do início | as datas do histórico seguem o calendário UTC, como os instantes |
 | Cadastro inicial com a segunda ILPI (Residencial Vila Sônia, quartos 201 e 202, três residentes) e três cuidadores por ILPI (Faker) | dados para consultas, relatórios e para testar "cuidador de outra ILPI" |
 | As tentativas do cadastro idempotente consomem números das sequências (a Vila Sônia ganhou o id 4 num banco que já existia) | é como o `ON CONFLICT DO NOTHING` funciona no PostgreSQL; os ids não precisam ser contínuos |
+
+## Segurança (Fase 5, 2026-12-04)
+
+| Decisão | Por quê |
+|---|---|
+| Chave por papel (D3, opção de papéis): `API_KEY` = administração (tudo), `API_KEY_CONTROLADOR` = só `POST /leituras` e `POST /alertas`, `API_KEY_CONSULTA` = só `GET`; fora do papel, 403 | a matriz de permissões da aula 11.1 (slides 32–33): processo automático não usa a chave de administrador; o painel só lê |
+| Chave por papel, e não por controlador com hash no banco | os dois controladores fazem a mesma coisa; uma chave por dispositivo, com revogação, fica como evolução |
+| As duas chaves novas são opcionais; os controladores usam a de controlador e, sem ela, a de administração (`${API_KEY_CONTROLADOR:-${API_KEY}}` no Compose) | um `.env` com só a `API_KEY` continua funcionando (reprodutibilidade) |
+| Chaves iguais entre papéis impedem a partida; chave curta (< 16) só gera aviso | chave repetida tornaria o papel ambíguo; recusar chave curta poderia impedir quem só quer reproduzir |
+| A chave recebida é comparada com todas as configuradas, sem parar na primeira | o tempo de resposta não revela com qual papel ela começa a coincidir |
+| Matriz de testes gerada da lista de rotas da própria aplicação (`url_map`) | uma rota nova entra na verificação sem ninguém lembrar dela; a lista de rotas públicas também é conferida |
+| Conferências automáticas do repositório em `tests/test_seguranca.py` (SQL só com parâmetros, por análise do código; `.env-example`; portas; contêineres sem root; `.env` fora do git) | o que a Fase 5 conferiu continua conferido a cada `pytest` |
+| Corpo de até 64 KiB (`MAX_CONTENT_LENGTH`, 413) | o maior corpo esperado tem algumas centenas de bytes; evita abuso de memória |
+| Erros plantados em cada conferência (rota pública a mais, consulta podendo tudo, chave aceita por prefixo, SQL montado por f-string/format/%/+) | prova que os testes pegam o defeito que dizem pegar. O de prefixo **não** foi pego de primeira: a matriz passou a tentar pedaços da chave e a conferir o `compare_digest` |

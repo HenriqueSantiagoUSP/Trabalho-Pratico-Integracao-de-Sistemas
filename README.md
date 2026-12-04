@@ -21,7 +21,7 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 ```
 
 > **Em construção** (entrega em 2026-12-09). O sistema funciona de ponta a ponta no Compose: controladores, leituras,
-> alertas, cadastro, consultas e relatórios. Faltam a revisão de segurança e a documentação de entrega. Em que etapa estamos:
+> alertas, cadastro, consultas, relatórios e chaves de API por papel. Falta a documentação de entrega. Em que etapa estamos:
 > [`docs/estado.md`](docs/estado.md). O que falta: [`docs/pendencias.md`](docs/pendencias.md).
 
 ## Estrutura
@@ -49,8 +49,9 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 
 *Versão provisória; a final vem na Fase 6.* Pré-requisito: Docker com Compose.
 
-1. Copie o `.env-example` para `.env` e preencha `API_KEY`, `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`
-   (as outras variáveis podem ficar em branco).
+1. Copie o `.env-example` para `.env` e preencha `API_KEY`, `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`;
+   de preferência também `API_KEY_CONTROLADOR` e `API_KEY_CONSULTA` (chaves por papel). As outras podem ficar em
+   branco.
 2. `docker compose up --build -d`
 3. `docker compose logs -f controlador-101`: o controlador grava 1 h de histórico fictício no SQLite e o envia à API
    com o HTTPie (`enviada (HTTP 201)`); depois, a cada 10 s, novas leituras e, de vez em quando, alertas.

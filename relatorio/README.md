@@ -36,7 +36,7 @@ referência, a tarefa python sql usou Dimitri, Henrique Santiago, Henrique G. Ma
 | §2 Aplicação servidora | API REST em Python com Flask que recebe, processa e armazena | `api/` (RE04) | pendente |
 | §2 Banco da aplicação | relacional, preferencialmente PostgreSQL | serviço `db`, `sql/` (RE05) | pendente |
 | §2 Docker Compose | no mínimo 3 contêineres: controlador, API, banco | `docker-compose.yml` (RE07) | pendente |
-| §2 Chave de API | obrigatória nas requisições; usuário e controle de acesso a critério do grupo | `api/` (RE08, RE09; decisão D3) | pendente |
+| §2 Chave de API | obrigatória nas requisições; usuário e controle de acesso a critério do grupo | `api/servidor/autenticacao.py` (RE08, RE09; decisão D3): chave por papel, 401 e 403 | atendido (2026-12-04) |
 | §3 Repositório | um único repositório GitHub; uma subpasta por aplicação (código, `Dockerfile`, `requirements.txt`); subpasta de SQLs com a criação de cada banco; na raiz `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares | estrutura do repositório (RE10–RE13) | pendente |
 | §3 README | sistema, tecnologias, como reproduzir, exemplos HTTPie | [`README.md`](../README.md) (RE14) | pendente |
 | §3 `.env-example` | só os nomes das variáveis, valores em branco (`API_KEY=`); sem `.env` nem credenciais no GitHub | raiz; `.gitignore` (RE15, RE16) | pendente |

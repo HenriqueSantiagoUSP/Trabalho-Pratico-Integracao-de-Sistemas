@@ -29,6 +29,8 @@ anotado em [`estado.md`](estado.md)). A coluna "Situação" da visão geral diz 
 | 204 | recurso apagado |
 | 400 | corpo que não é um objeto JSON, campo ausente, tipo ou formato errado, valor fora da lista, referência a algo que não existe (por exemplo `id_quarto` ou o sensor de uma leitura) |
 | 401 | chave de API ausente ou errada |
+| 403 | chave válida, mas o papel dela não permite a operação |
+| 413 | corpo da requisição maior que 64 KiB |
 | 404 | o recurso **da URL** não existe |
 | 405 | método não permitido na rota |
 | 409 | conflito: valor duplicado, registro em uso (não pode ser apagado), regra de negócio (quarto sem vaga, alerta já encerrado) |
@@ -37,16 +39,28 @@ anotado em [`estado.md`](estado.md)). A coluna "Situação" da visão geral diz 
 
 ## Autenticação
 
-- **Toda rota exige o cabeçalho `X-API-Key`**, exceto `GET /saude`. A chave é a variável de ambiente `API_KEY` da API
-  (no `.env`).
+- **Toda rota exige o cabeçalho `X-API-Key`**, exceto `GET /saude`.
 - A conferência é global, em `@app.before_request`, com comparação em tempo constante (`hmac.compare_digest`), como
-  na aula 11.1 (slides 28–33).
-- Sem o cabeçalho, ou com a chave errada: **401** `{"erro": "chave de API ausente ou inválida"}`.
-- Sem `API_KEY` definida, a API **não sobe**: erro na partida, em vez de aceitar qualquer chave.
+  na aula 11.1 (slides 28–33). A chave recebida é comparada com todas as configuradas, sem parar na primeira.
+- **Cada chave tem um papel**, com a matriz de permissões do slide 33:
+
+  | Papel | Variável no `.env` | Pode | Quem usa |
+  |---|---|---|---|
+  | administração | `API_KEY` (obrigatória) | tudo | o grupo, na demonstração |
+  | controlador | `API_KEY_CONTROLADOR` (opcional) | só `POST /leituras` e `POST /alertas` | os controladores |
+  | consulta | `API_KEY_CONSULTA` (opcional) | só `GET`, em qualquer rota | um painel de leitura |
+
+  Sem as opcionais, só a chave de administração existe (e pode tudo). Os controladores usam a de controlador; se ela
+  estiver em branco, a de administração.
+- **401** `{"erro": "chave de API ausente ou inválida"}`: sem o cabeçalho, ou com uma chave que não é nenhuma das
+  configuradas. Um pedaço da chave, ou a chave com um caractere a mais, também é recusado.
+- **403** `{"erro": "a chave de <papel> não permite esta operação"}`: chave válida, mas o papel não pode a operação.
 - Sem chave, uma rota que não existe também responde **401** (não 404): a autenticação vem antes do roteamento, e
   quem não tem a chave não descobre quais rotas existem.
-- *Se der tempo (Fase 5, decisão D3):* uma chave por papel (controlador, consulta, administração) e **403** quando a
-  chave é válida mas o papel não permite a operação.
+- Sem `API_KEY`, ou com duas chaves iguais em papéis diferentes, a API **não sobe**: erro na partida, em vez de
+  aceitar qualquer chave. Chave com menos de 16 caracteres gera um aviso no log.
+- Corpo de requisição maior que 64 KiB: **413**. Erro inesperado: **500** `{"erro": "erro interno"}`, sem detalhes
+  (o detalhe vai só para o log da API).
 
 Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Key:$env:API_KEY`.
 

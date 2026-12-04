@@ -92,7 +92,7 @@ uv export --only-group controlador --no-hashes --no-emit-project -o controlador/
 
 | Onde | O quê | Como rodar |
 |---|---|---|
-| `tests/` | DDLs de `sql/`: o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real | `uv run pytest` |
+| `tests/` | DDLs de `sql/` (o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real) e as conferências de segurança do repositório (SQL só com parâmetros, `.env-example`, portas, `.env` fora do git) | `uv run pytest` |
 | `api/tests/`, `controlador/tests/` | testes de cada aplicação (a partir da Fase 2) | `uv run pytest` |
 
 Os testes de integração (PostgreSQL) só rodam com a variável `TESTE_DATABASE_URL`. Eles criam um schema próprio e o
@@ -113,11 +113,12 @@ Para conferir que um teste pega o defeito que diz pegar, **plante o erro** numa 
 ## Docker Compose
 
 **Primeira vez:** crie o `.env` a partir do `.env-example` e preencha os quatro obrigatórios: `API_KEY`,
-`POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`. A `API_KEY` pode ser qualquer texto longo
+`POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`. Recomendado também: `API_KEY_CONTROLADOR` e `API_KEY_CONSULTA`
+(papéis em [`api.md`](api.md#autenticação); diferentes entre si). Cada chave pode ser qualquer texto longo
 (`uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`). Use a mesma senha do `POSTGRES_PASSWORD`
 desde a primeira subida: o PostgreSQL só a lê com o volume vazio.
 
-Os outros quatro podem ficar em branco; aí valem os padrões:
+As outras quatro podem ficar em branco; aí valem os padrões:
 
 | Variável | Padrão | O que é |
 |---|---|---|

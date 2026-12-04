@@ -14,7 +14,8 @@ name: integracao-ilpi
 # o que os dois controladores têm em comum (as chaves x- são ignoradas pelo Compose; << junta os mapas)
 x-ambiente-controlador: &ambiente-controlador
   API_URL: http://api:5000
-  API_KEY: ${API_KEY}
+  # o controlador usa a chave do papel controlador (só envia); sem ela, a de administração
+  API_KEY: ${API_KEY_CONTROLADOR:-${API_KEY}}
   SITE: butanta
   INTERVALO: ${INTERVALO:-10}
   HISTORICO_HORAS: ${HISTORICO_HORAS:-1}
@@ -51,7 +52,9 @@ services:
   api:
     build: ./api
     environment:
-      API_KEY: ${API_KEY:?defina API_KEY no .env}
+      API_KEY: ${API_KEY:?defina API_KEY no .env}               # administração: pode tudo
+      API_KEY_CONTROLADOR: ${API_KEY_CONTROLADOR:-}             # opcional: só POST /leituras e /alertas
+      API_KEY_CONSULTA: ${API_KEY_CONSULTA:-}                   # opcional: só GET
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB}

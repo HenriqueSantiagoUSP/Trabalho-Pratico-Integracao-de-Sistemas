@@ -15,6 +15,11 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Fase 5 concluída (2026-12-04):** chaves de API por papel (administração, controlador, consulta), com 403 fora do
+papel. A matriz de testes cobre todas as rotas, tirada da própria aplicação. Conferências automáticas de segurança
+rodam a cada `pytest`: SQL só com parâmetros, `.env-example`, portas em `127.0.0.1`, contêineres sem root, `.env` fora
+do git. Nenhum segredo aparece nos logs.
+
 **Fase 4 concluída (2026-12-04):** a API está completa e todas as rotas de [`api.md`](api.md) estão testadas:
 - CRUD do cadastro (ILPIs, quartos, sensores, idosos, cuidadores, pulseiras), com as regras de vaga e de registro em
   uso;
@@ -40,10 +45,10 @@ leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas pron
 
 **Entrega: quarta, 2026-12-09** (calendário em [`roadmap.md`](roadmap.md#calendário-até-a-entrega)).
 
-**Próximo passo:** Fase 5 (seg 07/12), a revisão de segurança (matriz de testes da chave, SQL parametrizado,
-segredos fora do git, portas), e então a Fase 6, a documentação de entrega (README com exemplos HTTPie, scripts
-auxiliares, relatório). As Fases 2 a 4 terminaram antes do calendário. Em paralelo, o grupo revisa o contrato e
-define a ordem dos NUSPs ([`pendencias.md`](pendencias.md)).
+**Próximo passo:** Fase 6, a documentação de entrega: README final com exemplos HTTPie, scripts auxiliares na raiz
+(subir, demonstrar, conferir), relatório em LaTeX de até 5 páginas e a reprodução limpa a partir de um clone novo. As
+Fases 2 a 5 terminaram antes do calendário. Em paralelo, o grupo revisa o contrato e define a ordem dos NUSPs
+([`pendencias.md`](pendencias.md)).
 
 ## Situação por fase
 
@@ -54,11 +59,51 @@ define a ordem dos NUSPs ([`pendencias.md`](pendencias.md)).
 | 2 | Esqueleto ponta a ponta (Compose com 3 serviços, `/saude`, `POST /leituras`, API Key, uma leitura enviada) | feito | testes no PC (73), integração (101 no total), ponta a ponta no Compose com a API derrubada e religada (diário de 2026-12-03) |
 | 3 | Controlador completo (gerador, outbox, retry, idempotência, alertas) | feito | testes no PC (107), integração (145 no total), ponta a ponta com dois controladores e a API derrubada e religada, conferido item por item (diário de 2026-12-03) |
 | 4 | API completa (porte da tarefa, consultas, cadastro inicial, testes) | feito | integração (167 testes, também contra o banco do Compose), ponta a ponta pelo HTTPie do host, subida do zero (diário de 2026-12-04) |
-| 5 | Segurança e controle de acesso | não iniciada | — |
+| 5 | Segurança e controle de acesso | feito | testes no PC (124) e integração (188), matriz de chaves pelo HTTPie do host, segredos ausentes dos logs, erros plantados (diário de 2026-12-04) |
 | 6 | Documentação de entrega (README final, scripts, relatório) | não iniciada | — |
 | 7 | Entrega (GitHub, PDF, ZIPs) | não iniciada | — |
 
 ## Diário
+
+### 2026-12-04 — Fase 5: segurança
+
+- **Objetivo:** provar, com testes que continuam rodando, que toda rota exige a chave, que o SQL é parametrizado e
+  que segredos e portas estão protegidos; com o tempo que sobrou, a chave por papel (D3).
+- **Feito:**
+  - `autenticacao.py`:
+    - papéis: `API_KEY` = administração (tudo); `API_KEY_CONTROLADOR` = só `POST /leituras` e `/alertas`;
+      `API_KEY_CONSULTA` = só `GET`; fora do papel, 403;
+    - a API não sobe com chaves repetidas entre papéis; chave curta gera aviso;
+  - `criar_app()`: corpo de até 64 KiB (413 em JSON);
+  - Compose: a API recebe as três chaves, e os controladores usam a de controlador (com a de administração como
+    alternativa); `.env-example` com as duas novas;
+  - testes:
+    - `api/tests/test_permissoes.py`: a matriz em todas as rotas, tirada do `url_map`; sem chave e com chave
+      errada (inclusive pedaços dela) → 401; papel sem permissão → 403; papel com permissão passa (integração);
+      chaves repetidas; chave curta; 413; 500 sem detalhes; `compare_digest`;
+    - `api/tests/test_injecao.py`: injeção de SQL pela API;
+    - `tests/test_seguranca.py`: SQL só com parâmetros (análise do código, com erros plantados embutidos),
+      `.env-example`, portas, contêineres sem root, `.env` fora do git;
+  - docs: [`api.md`](api.md#autenticação), [`decisoes.md`](decisoes.md#segurança-fase-5-2026-12-04),
+    [`desenvolvimento.md`](desenvolvimento.md), [`requisitos.md`](requisitos.md).
+- **Verificado:**
+  - testes no PC: 124 passando (64 de integração pulados);
+  - integração: 188 passando, contra um PostgreSQL descartável e contra o do Compose, sem deixar schema de teste;
+  - erros plantados:
+    - o relatório de temperatura virando rota pública e a consulta podendo tudo: pegos;
+    - a chave aceita por prefixo: **não** foi pego de primeira, porque nenhuma chave errada era um pedaço da certa.
+      A matriz passou a tentar prefixo, sufixo e espaço, e um teste confere o `compare_digest`; replantado, o erro
+      foi pego por dois testes;
+  - ponta a ponta:
+    - os controladores enviam com a chave de controlador (201);
+    - pelo HTTPie do host: administração 200/201/404; controlador 403/201/403; consulta 200/403/403; sem chave
+      401; `/saude` 200;
+    - só a API (`127.0.0.1:5000`) e o banco (`127.0.0.1:5433`) publicam portas;
+  - nenhuma das quatro chaves e nem a senha do banco aparecem nos logs dos contêineres (contagem por script, sem
+    exibir os valores);
+  - `ruff check` limpo.
+- **Corrigido no caminho:** a primeira contagem de segredos nos logs (no PowerShell) leu um padrão vazio e deu
+  8251 para tudo; foi refeita em Python, conferindo que nenhum padrão é vazio.
 
 ### 2026-12-04 — Fase 4: API completa
 
