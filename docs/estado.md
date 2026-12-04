@@ -15,6 +15,11 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Fase 3 concluída (2026-12-03):** dois controladores (quarto101 e quarto102) simulam portas, presença, temperatura e
+alertas com o Faker, nascem com 1 h de histórico fictício no SQLite e enviam tudo com o HTTPie, alertas primeiro e com
+espera crescente quando a API cai. A API recebe os alertas (`POST /alertas`, com upsert) e deduz o idoso. Com a API
+parada e religada, o SQLite e o PostgreSQL conferem item por item.
+
 **Fase 2 concluída (2026-12-03):** o esqueleto funciona de ponta a ponta no Compose. O controlador grava leituras de
 temperatura no SQLite e as envia com o HTTPie; a API confere a chave e grava no PostgreSQL; com a API derrubada, as
 leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas prontas: `GET /saude`, `GET /`,
@@ -25,9 +30,9 @@ leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas pron
 
 **Entrega: quarta, 2026-12-09** (calendário em [`roadmap.md`](roadmap.md#calendário-até-a-entrega)).
 
-**Próximo passo:** Fase 3 (sáb 05/12), o controlador completo: portas, presença e alertas simulados com o Faker,
-backoff entre tentativas e o segundo controlador. A Fase 2 terminou um dia antes do calendário. Em paralelo, o grupo
-revisa o contrato ([`pendencias.md`](pendencias.md)).
+**Próximo passo:** Fase 4 (dom 06/12), a API completa: consultas com filtros, CRUD do cadastro, resolução de
+alertas por um cuidador e relatórios, portados da tarefa. As Fases 2 e 3 terminaram antes do calendário. Em paralelo,
+o grupo revisa o contrato ([`pendencias.md`](pendencias.md)).
 
 ## Situação por fase
 
@@ -36,13 +41,64 @@ revisa o contrato ([`pendencias.md`](pendencias.md)).
 | 0 | Estrutura do repositório e documentação | feito | conferência de links, fim de linha e arquivos ignorados (diário de 2026-12-03) |
 | 1 | Contrato (`api.md`), MER (`banco.md`), DDLs em `sql/`, esqueleto uv | feito; falta a revisão do contrato pelo grupo | testes no PC (22) e integração (19) dos DDLs; erros plantados; diário de 2026-12-03 |
 | 2 | Esqueleto ponta a ponta (Compose com 3 serviços, `/saude`, `POST /leituras`, API Key, uma leitura enviada) | feito | testes no PC (73), integração (101 no total), ponta a ponta no Compose com a API derrubada e religada (diário de 2026-12-03) |
-| 3 | Controlador completo (gerador, outbox, retry, idempotência, alertas) | não iniciada | — |
+| 3 | Controlador completo (gerador, outbox, retry, idempotência, alertas) | feito | testes no PC (107), integração (145 no total), ponta a ponta com dois controladores e a API derrubada e religada, conferido item por item (diário de 2026-12-03) |
 | 4 | API completa (porte da tarefa, consultas, cadastro inicial, testes) | não iniciada | — |
 | 5 | Segurança e controle de acesso | não iniciada | — |
 | 6 | Documentação de entrega (README final, scripts, relatório) | não iniciada | — |
 | 7 | Entrega (GitHub, PDF, ZIPs) | não iniciada | — |
 
 ## Diário
+
+### 2026-12-03 — Fase 3: controlador completo
+
+- **Objetivo:** o controlador simular o hub inteiro (sensores e alertas), com o Faker, e o envio sobreviver à API fora
+  do ar sem perder nem duplicar; dois quartos no Compose.
+- **Feito:**
+  - `controlador/hub/simulacao.py`:
+    - portas e presença por eventos;
+    - temperatura em passeio aleatório;
+    - alerta de temperatura com histerese;
+    - alertas sorteados com desfecho ("estou bem", resolvido pelo hub ou à espera do cuidador);
+    - detalhes gerados pelo Faker; semente opcional;
+  - `banco_local.py`: alertas com upsert no outbox, gravação de cada passo numa transação, tabela escolhida por lista
+    de permitidas;
+  - `envio.py`: `POST /alertas` pelo HTTPie, alertas antes das leituras, limite por rodada, espera exponencial
+    (10 → 300 s);
+  - `__main__.py`: histórico fictício num banco novo e as variáveis `PULSEIRA`, `HISTORICO_HORAS`,
+    `ALERTAS_POR_HORA`, `LIMITE_POR_RODADA` e `SEMENTE`;
+  - API:
+    - `POST /alertas` (upsert, 409 para alerta encerrado ou com outro tipo/início, idoso deduzido) e
+      `GET /alertas/<id>`;
+    - cadastro inicial com 3 idosos (Faker), pulseiras `a1b2c3`, `b2c3d4` e `d4e5f6` e as estadias;
+    - Faker no grupo `api`;
+  - Compose com `controlador-101` e `controlador-102` (âncora YAML, volumes próprios); `.env-example` com as
+    variáveis opcionais;
+  - testes da simulação, dos alertas, da espera, da validação e da ingestão de alertas, e do cadastro idempotente;
+  - docs: [`arquitetura.md`](arquitetura.md) (fluxo novo), [`api.md`](api.md), [`banco.md`](banco.md),
+    [`desenvolvimento.md`](desenvolvimento.md) (variáveis), [`decisoes.md`](decisoes.md#controlador-completo-fase-3-2026-12-03).
+- **Verificado:**
+  - testes no PC: 107 passando (38 de integração pulados);
+  - integração: 145 passando contra um `postgres:17-alpine` descartável;
+  - ponta a ponta, com os volumes apagados antes:
+    - subida em 17 s; o cadastro inseriu 3 idosos e 3 pulseiras;
+    - cada controlador gerou 1 h de histórico (98 e 102 leituras; 20 e 7 mudanças de alertas) e o enviou em cerca
+      de 1,5 min, sem nenhuma rejeição;
+  - resiliência:
+    - API parada por 40 s: o envio esperou 10, 20 e 40 s entre tentativas, e as leituras se acumularam;
+    - depois de religar, tudo foi enviado;
+    - conferência item por item (script) entre o SQLite de cada controlador e o PostgreSQL, sem pendentes nem
+      rejeitados: mesmas leituras pelo `id_origem`, sem duplicata, e mesmos alertas com o mesmo estado e fim;
+      quarto101: 116 leituras e 12 alertas; quarto102: 121 e 4;
+  - idoso deduzido: todos os alertas com pulseira têm idoso; sem pulseira, os do quarto101 (dois ocupantes) ficaram
+    sem e o do quarto102 (um ocupante) com;
+  - `GET /alertas/1` pelo HTTPie do host devolveu o alerta com `detalhe` e `id_idoso`;
+  - `ruff check` limpo.
+- **Corrigido no caminho:**
+  - o `popular()` usava `fetchone()[0]`, que quebraria com as conexões `dict_row` do pool no contêiner; passou a
+    usar um cursor de tuplas;
+  - a mensagem "API fora do ar" aparecia durante a espera mesmo com a API de volta; virou "envio em espera depois de
+    uma falha".
+- **Não verificado:** a reprodução limpa a partir de um clone novo (Fase 6).
 
 ### 2026-12-03 — Fase 2: esqueleto ponta a ponta no Compose
 

@@ -18,7 +18,7 @@ from flask import Flask
 from . import autenticacao, banco, erros
 from .cadastro_inicial import popular
 from .formato import ProvedorJSON
-from .rotas import leituras, saude
+from .rotas import alertas, leituras, saude
 
 
 def criar_app(api_key: str | None = None, conninfo: str | None = None) -> Flask:
@@ -32,6 +32,7 @@ def criar_app(api_key: str | None = None, conninfo: str | None = None) -> Flask:
 
     app.register_blueprint(saude.bp)
     app.register_blueprint(leituras.bp)
+    app.register_blueprint(alertas.bp)
 
     @app.get("/")
     def inicio():
@@ -47,7 +48,7 @@ def criar_app(api_key: str | None = None, conninfo: str | None = None) -> Flask:
 
     @app.cli.command("popular")
     def comando_popular():
-        """Cadastro inicial idempotente (ILPI, quartos e sensores)."""
+        """Cadastro inicial idempotente (ILPI, quartos, sensores, idosos e pulseiras)."""
         pool = app.extensions["pool"]
         try:
             with pool.connection(timeout=30) as con:

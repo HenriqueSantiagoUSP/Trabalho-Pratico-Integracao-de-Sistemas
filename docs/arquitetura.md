@@ -4,10 +4,10 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 (rotas e payloads) fica em [`api.md`](api.md) e o esquema dos bancos em [`banco.md`](banco.md). A fase atual está em
 [`estado.md`](estado.md).
 
-> **Situação:** o caminho das leituras está *testado* ponta a ponta no Compose (Fase 2, 2026-12-03): controlador →
-> HTTPie → API com chave → PostgreSQL, com a API derrubada e religada no meio. Ainda *decididos, não implementados*:
-> a simulação completa (portas, presença, alertas), o backoff entre tentativas, o segundo controlador e as rotas de
-> consulta e cadastro ([`api.md`](api.md) tem a situação de cada rota).
+> **Situação:** *testado* ponta a ponta no Compose (Fases 2 e 3, 2026-12-03). Dois controladores simulam portas,
+> presença, temperatura e alertas, guardam tudo no SQLite e enviam com o HTTPie; a API confere a chave e grava no
+> PostgreSQL. Com a API derrubada e religada, nada se perde nem se duplica. Ainda *decididas, não implementadas*: as
+> rotas de consulta e cadastro ([`api.md`](api.md) tem a situação de cada rota).
 
 ## Visão geral
 
@@ -62,34 +62,57 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 
 ## Fluxo do controlador: armazenamento local e transmissão
 
-1. **Gerar.** A cada intervalo, o gerador simula o hub do quarto:
-   - temperatura em random walk, como `projeto/interface/simulador.py`;
-   - portas (`aberta`/`fechada`) e presença (`detectada`/`livre`) em pares de eventos;
-   - alertas ocasionais.
+Cada controlador é o hub de um quarto (`controlador-101` e `controlador-102` no Compose). Código em
+`controlador/hub/`.
 
-   Cada linha nasce com um **UUID** e sem data de envio.
-2. **Guardar.** `INSERT` no SQLite, numa transação. A partir daqui a leitura sobrevive a uma queda da API ou do
-   próprio contêiner (o arquivo está em volume).
-3. **Enviar.** O envio seleciona os pendentes em ordem de criação e, para cada um, executa o HTTPie como
+1. **Gerar** (`simulacao.py`). A cada rodada (`INTERVALO`, 10 s), um passo da simulação do quarto:
+   - **temperatura**: uma leitura por rodada, em passeio aleatório (19 a 26 °C), como `simulador.py` da central do
+     projeto;
+   - **portas** (`aberta`/`fechada`) e **presença** (`detectada`/`livre`): uma leitura a cada mudança de estado, com
+     o instante da mudança;
+   - **alertas**:
+     - de temperatura, com histerese: abre em 25,5 °C e resolve em 25,0 °C;
+     - sorteados, cerca de 6 por hora: queda, ajuda, banheiro prolongado, inatividade, saída noturna, bateria baixa,
+       pulseira offline;
+     - desfecho de queda e ajuda: 30% são cancelados pelo residente ("estou bem"); o resto fica ativo para um
+       cuidador atender pela API;
+     - os demais são resolvidos pelo próprio hub em 1 a 5 min.
+
+   O Faker sorteia tudo e gera os detalhes (força do impacto, tensão da bateria…). Num banco novo, o controlador
+   primeiro gera `HISTORICO_HORAS` (1 h no Compose) de **histórico fictício** com a mesma simulação, em passos de 1 min.
+2. **Guardar** (`banco_local.py`). Leituras e alertas do passo entram no SQLite numa transação, como `pendente`:
+   - cada leitura ganha um **UUID** (`id_origem`);
+   - cada alerta tem o id do hub (`<pulseira>-<n>` ou `<tipo>-<instante>`);
+   - um alerta que muda de estado volta a `pendente`.
+
+   A partir daqui o dado sobrevive a uma queda da API ou do próprio contêiner: o arquivo está em volume.
+3. **Enviar** (`envio.py`). Até 50 pendentes por rodada, **primeiro os alertas**, cada um com o HTTPie como
    subprocesso, sem shell:
    ```
-   http --ignore-stdin --check-status --timeout=5 POST http://api:5000/leituras X-API-Key:<chave> id_origem=<uuid> site=… quarto=… tipo=temperatura lugar=quarto valor:=23.5 ocorrido_em=…
+   http --ignore-stdin --check-status --timeout=5 --print=hb POST http://api:5000/leituras X-API-Key:<chave> id_origem=<uuid> site=… quarto=… tipo=temperatura lugar=quarto ocorrido_em=… valor:=23.5
+   http --ignore-stdin --check-status --timeout=5 --print=hb POST http://api:5000/alertas X-API-Key:<chave> id_origem=a1b2c3-7 site=… quarto=… tipo=queda estado=ativo inicio=… id_pulseira=a1b2c3 "detalhe=impacto de 3,2 g"
    ```
-4. **Decidir pelo código de saída** do HTTPie (com `--check-status`):
+4. **Decidir pelo resultado:** o código de saída do HTTPie (com `--check-status`) e a linha de status da resposta
+   (`--print=hb`).
 
    | Saída | Significa | O que o controlador faz |
    |---|---|---|
-   | 0 | 2xx | marca a linha como enviada (data e código) |
-   | 4 | 4xx | 401/403: chave errada, um erro de configuração e não do dado; mantém pendente, registra e espera. Outros 4xx (400, 404, 409): marca como **rejeitada**, com a resposta guardada, e não reenvia |
-   | 5, 2, 1 | 5xx, timeout, erro de rede | conta a tentativa e reenvia depois, com backoff |
+   | 0 | 2xx | marca como `enviada` (data e código) |
+   | 4 | 4xx | 401/403: chave errada, um erro de configuração e não do dado; mantém pendente. Outros 4xx (400, 404, 409): marca como **`rejeitada`**, com a mensagem `{"erro"}` guardada, e não reenvia |
+   | 5, 2, 1 | 5xx, tempo esgotado, erro de rede | mantém pendente |
 
-5. **Deduplicar no servidor.** O UUID tem `UNIQUE` no PostgreSQL: o reenvio de algo já gravado (confirmação perdida)
-   devolve sucesso sem criar outra linha.
+   Na primeira falha, a rodada para. O envio inteiro **espera** 10, 20, 40… até 300 s antes de tentar de novo: a falha
+   é da API, não do item, então a espera vale para todos e a ordem se mantém. O primeiro envio que funciona zera a
+   espera.
+5. **Deduplicar no servidor.** A leitura tem `id_origem` único no PostgreSQL, e o alerta é único por
+   (`quarto`, `id_origem`). O reenvio de algo já gravado (confirmação perdida) devolve 200 sem duplicar, e o alerta
+   reenviado com outro estado é atualizado (upsert).
 
 ## Ordem de subida
 
-`db` (healthcheck `pg_isready`) → `api` (healthcheck `GET /saude`) → `controlador`, com `depends_on` condicionado à
-saúde. Mesmo assim, o controlador tolera a API fora do ar (passo 4), porque ela pode cair depois de subir.
+`db` (healthcheck `pg_isready`) → `api` (healthcheck `GET /saude`) → `controlador-101` e `controlador-102`, com
+`depends_on` condicionado à saúde. Mesmo assim, os controladores toleram a API fora do ar (passo 4), porque ela pode
+cair depois de subir.
 
 ## Ligação com o projeto integrativo
 

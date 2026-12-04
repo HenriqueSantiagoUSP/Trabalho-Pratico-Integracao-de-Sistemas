@@ -13,11 +13,11 @@ Situação: *pendente*, *parcial*, *atendido (data; como foi verificado)*, *em a
 |---|---|---|---|---|
 | RE01 | Controlador simulado: os dados a transmitir ficam num banco **SQLite** | §2 | DDL em `sql/`; `sqlite3` no volume do controlador mostra as linhas geradas | atendido (2026-12-03): o controlador grava as leituras em `/data/controlador.db` antes de enviar; conferido no contêiner (ponta a ponta) |
 | RE02 | Um script Python lê o SQLite e usa **obrigatoriamente o HTTPie** para as requisições à API | §2 | o envio chama o executável `http`; logs do controlador mostram as chamadas; teste no PC com processo falso | atendido (2026-12-03): `hub/envio.py`; log de acesso da API com `User-Agent: HTTPie/3.2.4` (ponta a ponta) |
-| RE03 | *(opcional)* Faker em script Python popula o SQLite com dados fictícios | §2 | gerador com Faker; contagem de linhas depois da geração | pendente |
-| RE04 | API REST em **Python com Flask** recebe, processa e armazena os dados enviados pelo controlador | §2 | ponta a ponta: a leitura enviada aparece no PostgreSQL | atendido para leituras (2026-12-03, ponta a ponta); alertas na Fase 4 |
+| RE03 | *(opcional)* Faker em script Python popula o SQLite com dados fictícios | §2 | gerador com Faker; contagem de linhas depois da geração | atendido (2026-12-03): `hub/simulacao.py` sorteia com o Faker, e um banco novo nasce com 1 h de histórico fictício (cerca de 100 leituras por controlador) |
+| RE04 | API REST em **Python com Flask** recebe, processa e armazena os dados enviados pelo controlador | §2 | ponta a ponta: a leitura enviada aparece no PostgreSQL | atendido (2026-12-03, ponta a ponta): leituras e alertas; a API ainda deduz o idoso do alerta |
 | RE05 | Banco da aplicação relacional, preferencialmente **PostgreSQL** | §2 | serviço `db` com PostgreSQL; DDL em `sql/` | atendido (2026-12-03): serviço `db` (`postgres:17-alpine`) com o DDL de `sql/` (ponta a ponta) |
-| RE06 | O SQLite é usado **localmente no contêiner do controlador** | §2 | o arquivo fica num volume só do controlador; nenhum outro serviço o acessa | atendido (2026-12-03): volume `dados_controlador`, montado só no `controlador` |
-| RE07 | **Docker Compose** com no mínimo três contêineres: controlador, API e banco | §2 | `docker compose ps` mostra os serviços rodando e saudáveis | atendido (2026-12-03): `db` e `api` saudáveis, `controlador` rodando (ponta a ponta) |
+| RE06 | O SQLite é usado **localmente no contêiner do controlador** | §2 | o arquivo fica num volume só do controlador; nenhum outro serviço o acessa | atendido (2026-12-03): volumes `dados_controlador_101` e `dados_controlador_102`, um em cada controlador |
+| RE07 | **Docker Compose** com no mínimo três contêineres: controlador, API e banco | §2 | `docker compose ps` mostra os serviços rodando e saudáveis | atendido (2026-12-03): 4 contêineres, `db` e `api` saudáveis, `controlador-101` e `controlador-102` rodando (ponta a ponta) |
 | RE08 | **API Key obrigatória** nas requisições à API REST | §2 | sem chave ou com chave errada → 401; com a chave → 2xx (testes no PC e HTTPie) | atendido (2026-12-03): testes no PC e HTTPie do host contra o Compose |
 | RE09 | *(a critério do grupo)* autenticação por usuário e controle de acesso | §2 | decisão D3 ([`decisoes.md`](decisoes.md#abordagem-2026-12-03)): uma chave para todos; papéis e 403 só se sobrar tempo (Fase 5) | opcional, previsto |
 | RE10 | Um **único repositório GitHub** | §3 | URL do repositório no relatório | pendente |
@@ -37,14 +37,14 @@ Situação: *pendente*, *parcial*, *atendido (data; como foi verificado)*, *em a
 
 ## Não funcionais (RNF)
 
-| ID | Requisito | Meta | Como medir |
-|---|---|---|---|
-| RNF01 | **Reprodutibilidade**: clone limpo + `.env` preenchido a partir do `.env-example` + um comando sobem tudo | nenhum passo fora do README | reprodução limpa numa pasta nova, com os volumes apagados |
-| RNF02 | **Ordem de subida**: a API só atende com o banco pronto; o controlador começa a enviar com a API pronta | subida do zero sem erro, 3 vezes seguidas | `healthcheck` + `depends_on` por saúde; logs |
-| RNF03 | **Entrega confiável**: nenhuma leitura perdida ou duplicada se a API cair e voltar | linhas no PostgreSQL = linhas marcadas como enviadas no SQLite | derrubar a API, deixar o controlador gerar, religar, comparar as contagens |
-| RNF04 | **Segurança**: SQL sempre parametrizado; chave comparada com `compare_digest`; chave e senhas só por variável de ambiente; portas publicadas só em `127.0.0.1` | nenhuma ocorrência fora do padrão | revisão de código, testes de autenticação, `docker compose ps` |
-| RNF05 | **Erros padronizados**: corpo `{"erro": "..."}` com o código HTTP correto (400, 401, 403, 404, 409) | todas as rotas | testes |
-| RNF06 | **Documentação** coerente: README, [`api.md`](api.md) e o código descrevem as mesmas rotas | nenhuma divergência | conferência na Fase 6 |
+| ID | Requisito | Meta | Como medir | Situação |
+|---|---|---|---|---|
+| RNF01 | **Reprodutibilidade**: clone limpo + `.env` preenchido a partir do `.env-example` + um comando sobem tudo | nenhum passo fora do README | reprodução limpa numa pasta nova, com os volumes apagados | pendente |
+| RNF02 | **Ordem de subida**: a API só atende com o banco pronto; o controlador começa a enviar com a API pronta | subida do zero sem erro, 3 vezes seguidas | `healthcheck` + `depends_on` por saúde; logs | pendente |
+| RNF03 | **Entrega confiável**: nenhuma leitura perdida ou duplicada se a API cair e voltar | linhas no PostgreSQL = linhas marcadas como enviadas no SQLite | derrubar a API, deixar o controlador gerar, religar, comparar as contagens | atendido (2026-12-03): API parada 40 s e religada; SQLite × PostgreSQL conferidos item por item nos dois quartos (leituras por `id_origem`; alertas com estado e fim) |
+| RNF04 | **Segurança**: SQL sempre parametrizado; chave comparada com `compare_digest`; chave e senhas só por variável de ambiente; portas publicadas só em `127.0.0.1` | nenhuma ocorrência fora do padrão | revisão de código, testes de autenticação, `docker compose ps` | pendente |
+| RNF05 | **Erros padronizados**: corpo `{"erro": "..."}` com o código HTTP correto (400, 401, 403, 404, 409) | todas as rotas | testes | pendente |
+| RNF06 | **Documentação** coerente: README, [`api.md`](api.md) e o código descrevem as mesmas rotas | nenhuma divergência | conferência na Fase 6 | pendente |
 
 ## Critérios de avaliação (enunciado §5)
 

@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from servidor.formato import instante_iso
+from servidor.rotas.alertas import validar_alerta
 from servidor.rotas.leituras import validar_leitura
 from servidor.validacao import ErroRequisicao, texto_para_instante
 
@@ -60,3 +61,39 @@ def test_instante_com_deslocamento_vira_utc():
 def test_instante_iso_sem_fracao_e_em_utc():
     brasilia = timezone(timedelta(hours=-3))
     assert instante_iso(datetime(2026, 12, 3, 17, 15, 0, 999999, tzinfo=brasilia)) == "2026-12-03T20:15:00Z"
+
+
+# --- POST /alertas -------------------------------------------------------------------------------------------------
+
+def alerta(**campos):
+    base = {"id_origem": "a1b2c3-1", "site": "butanta", "quarto": "quarto101", "tipo": "queda",
+            "inicio": "2026-12-03T20:15:00Z", "id_pulseira": "a1b2c3"}
+    base.update(campos)
+    return {nome: valor for nome, valor in base.items() if valor is not ...}
+
+
+def test_alerta_valido_comeca_ativo():
+    convertido = validar_alerta(alerta())
+    assert (convertido["estado"], convertido["fim"], convertido["detalhe"]) == ("ativo", None, None)
+
+
+def test_alerta_encerrado_valido():
+    convertido = validar_alerta(alerta(estado="cancelado", fim="2026-12-03T20:15:09Z"))
+    assert convertido["fim"] == datetime(2026, 12, 3, 20, 15, 9, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("campos, mensagem", [
+    ({"tipo": "vestivel_offline"}, "o campo tipo deve ser um de: queda, ajuda"),
+    ({"estado": "reconhecido"}, "o campo estado deve ser um de: ativo, resolvido, cancelado"),
+    ({"fim": "2026-12-03T20:16:00Z"}, "alerta ativo não tem fim"),
+    ({"estado": "resolvido"}, "alerta resolvido precisa do campo fim"),
+    ({"estado": "resolvido", "fim": "2026-12-03T20:00:00Z"}, "fim antes do início"),
+    ({"id_pulseira": "A1B2C3"}, "o campo id_pulseira deve ter 6 hexadecimais minúsculos"),
+    ({"inicio": ...}, "campo obrigatório ausente: inicio"),
+    ({"id_origem": 17}, "o campo id_origem deve ser um texto"),
+])
+def test_alerta_invalido(campos, mensagem):
+    with pytest.raises(ErroRequisicao) as erro:
+        validar_alerta(alerta(**campos))
+    assert erro.value.status == 400
+    assert erro.value.mensagem.startswith(mensagem)

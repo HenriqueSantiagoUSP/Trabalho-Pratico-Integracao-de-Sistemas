@@ -6,16 +6,19 @@ status, cabeçalhos, linha em branco, corpo). O envio de verdade é verificado p
 """
 
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from hub import banco_local, envio
 from hub.__main__ import SENSORES
+from hub.simulacao import Alerta
 
 DDL = Path(__file__).resolve().parents[2] / "sql" / "controlador_sqlite.sql"
 LEITURA = {"id_origem": "0b0f6c3e-6f1d-4c55-9a7e-2f1c9e8d7a10", "site": "butanta", "quarto": "quarto101",
            "tipo": "temperatura", "lugar": "quarto", "ocorrido_em": "2026-12-03T20:15:00Z", "estado": None,
            "valor": 23.5}
+INICIO = datetime(2026, 12, 3, 20, 15, tzinfo=UTC)
 ERRO_DE_REDE = ("http: error: ConnectionError: Connection refused while doing a POST request to URL: "
                 "http://api:5000/leituras")
 
@@ -122,3 +125,66 @@ def test_falha_ou_chave_errada_param_a_rodada_e_mantem_pendente(con, codigo, sai
 
 def test_log_nao_mostra_a_chave():
     assert "segredo" not in envio._sem_chave(envio.comando_leitura("http://api:5000", "segredo", LEITURA))
+
+
+# --- alertas e espera ----------------------------------------------------------------------------------------------
+
+ALERTA = {"id_origem": "a1b2c3-7", "site": "butanta", "quarto": "quarto101", "tipo": "queda", "estado": "cancelado",
+          "inicio": "2026-12-03T20:15:00Z", "fim": "2026-12-03T20:15:09Z", "id_pulseira": "a1b2c3",
+          "detalhe": "impacto de 3,2 g"}
+
+
+def test_comando_alerta():
+    assert envio.comando_alerta("http://api:5000", "segredo", ALERTA) == [
+        "http", "--ignore-stdin", "--check-status", "--timeout=5", "--print=hb",
+        "POST", "http://api:5000/alertas", "X-API-Key:segredo",
+        "id_origem=a1b2c3-7", "site=butanta", "quarto=quarto101", "tipo=queda", "estado=cancelado",
+        "inicio=2026-12-03T20:15:00Z", "fim=2026-12-03T20:15:09Z", "id_pulseira=a1b2c3",
+        "detalhe=impacto de 3,2 g",                 # um argumento só, com espaços: não passa por shell
+    ]
+
+
+def test_comando_alerta_ativo_sem_campos_opcionais():
+    comando = envio.comando_alerta("http://api:5000", "segredo",
+                                   ALERTA | {"estado": "ativo", "fim": None, "id_pulseira": None, "detalhe": None})
+    assert comando[-1] == "inicio=2026-12-03T20:15:00Z"
+
+
+def test_espera_dobra_ate_o_maximo_e_zera_quando_funciona():
+    tempo = [0.0]
+    espera = envio.Espera(base=10, maximo=60, relogio=lambda: tempo[0])
+    assert espera.pode_enviar()
+    assert [espera.falhou() for _ in range(5)] == [10, 20, 40, 60, 60]
+    assert not espera.pode_enviar()
+    tempo[0] = 59.9
+    assert not espera.pode_enviar()
+    tempo[0] = 60.0
+    assert espera.pode_enviar()
+    espera.funcionou()
+    assert espera.falhou() == 10
+
+
+def test_alertas_vao_antes_das_leituras(con):
+    banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=21.0)
+    banco_local.gravar(con, [], [Alerta("a1b2c3-1", "queda", "ativo", INICIO, id_pulseira="a1b2c3")])
+    httpie = HttpieFalso((0, resposta(201, "CREATED")), (0, resposta(201, "CREATED")))
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    assert [comando[6] for comando in httpie.comandos] == ["http://api:5000/alertas", "http://api:5000/leituras"]
+    assert banco_local.contagem(con, "alerta")["enviada"] == banco_local.contagem(con, "leitura")["enviada"] == 1
+
+
+def test_limite_por_rodada(con):
+    for valor in (21.0, 21.1, 21.2):
+        banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
+    httpie = HttpieFalso(*[(0, resposta(201, "CREATED"))] * 2)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, limite=2)
+    assert banco_local.contagem(con)["pendente"] == 1
+
+
+def test_falha_aciona_a_espera_e_anota_a_proxima_tentativa(con):
+    banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=21.0)
+    espera = envio.Espera(base=10, relogio=lambda: 0.0)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", HttpieFalso((1, "")), espera=espera)
+    assert not espera.pode_enviar() and espera.falhas == 1
+    linha = con.execute("SELECT situacao, proxima_tentativa_em FROM leitura").fetchone()
+    assert linha["situacao"] == "pendente" and linha["proxima_tentativa_em"] is not None

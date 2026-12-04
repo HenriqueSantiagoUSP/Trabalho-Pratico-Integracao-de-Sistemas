@@ -10,6 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-03 | Fase 3 | dois controladores com simulação completa (Faker), alertas com upsert, espera exponencial; a API deduz o idoso do alerta |
 | 2026-12-03 | Fase 2 | caminho ponta a ponta no Compose: controlador (SQLite) → HTTPie → API Flask com chave → PostgreSQL, resistente à API fora do ar |
 | 2026-12-03 | decisões D1–D9 e Fase 1 | abordagem decidida; contrato da API, MER e DDLs dos dois bancos, testados no SQLite e num PostgreSQL 17 em contêiner; entrega marcada para 2026-12-09 |
 
@@ -162,3 +163,26 @@ Decisões tomadas ao escrever `api/`, `controlador/`, os Dockerfiles e o `docker
 | Sem chave, rota inexistente responde 401, não 404 | a autenticação vem antes do roteamento: quem não tem a chave não descobre quais rotas existem |
 | `.env-example` só com os nomes, sem comentários | "apenas os nomes das variáveis" (enunciado §3) |
 | Fixtures de teste em vez de `from conftest import …` | com `--import-mode=importlib`, o `conftest` não é importável pelo nome |
+
+## Controlador completo (Fase 3, 2026-12-03)
+
+Decisões tomadas ao escrever a simulação, os alertas e a espera do controlador, e a ingestão de alertas na API.
+
+| Decisão | Por quê |
+|---|---|
+| O Faker sorteia tudo na simulação (tempos, tipos, desfechos) e gera os detalhes dos alertas; semente fixa por controlador no Compose | o enunciado sugere o Faker para popular o SQLite com dados fictícios; com semente, o comportamento é reprodutível e testável |
+| Num banco local novo, `HISTORICO_HORAS` (1 h no Compose) de histórico fictício, com a mesma simulação em passos de 1 min | o SQLite já nasce com dados; o envio do histórico mostra o outbox sendo esvaziado aos poucos |
+| Portas e presença geram leitura só quando mudam, com o instante da mudança; temperatura, uma por rodada | como o hub do projeto (estado por mudança); a temperatura contínua dá a série do relatório |
+| Alerta de temperatura com histerese (abre em 25,5 °C, resolve em 25,0 °C); os outros sorteados (6 por hora), um de cada tipo por vez | o de temperatura segue o dado simulado; os sorteados exercitam todos os tipos do protocolo |
+| Queda e ajuda: 30% cancelados pelo residente ("estou bem"); o resto fica ativo para o cuidador (rota de resolução, Fase 4) | é o fluxo do projeto: o hub não decide que alguém foi atendido |
+| `id_origem` dos alertas: `<pulseira>-<n>` para queda e ajuda, com `n` continuando depois de reiniciar (contado no SQLite); `<tipo>-<instante>` para os outros | formato do protocolo do projeto; a contagem persistida evita colidir com o `UNIQUE` do SQLite |
+| Alertas no SQLite com upsert: a mudança de estado volta o alerta a `pendente` | o outbox leva a mudança à API, que faz o upsert pelo (quarto, `id_origem`) |
+| Alertas enviados antes das leituras; no máximo `LIMITE_POR_RODADA` (50) itens por rodada | o alerta é o dado urgente; o limite evita que um acúmulo grande pare a simulação |
+| Espera exponencial do envio inteiro (10, 20, 40… até 300 s), não por linha; `proxima_tentativa_em` registra na linha quando será a nova tentativa | a falha é da API: a linha seguinte falharia igual; a ordem dos envios se mantém |
+| Cadastro inicial com 3 idosos e pulseiras de MAC fixo (`a1b2c3` e `b2c3d4` no quarto101, `d4e5f6` no quarto102); nomes e datas pelo Faker (semente 42) | cada controlador precisa saber a pulseira do seu quarto, e a API recusa pulseira não cadastrada |
+| Faker também no grupo `api` | para os nomes e as datas do cadastro inicial |
+| `popular()` usa um cursor de tuplas | no contêiner a conexão vem do pool com `dict_row`, e nos testes não: o mesmo código serve aos dois |
+| `POST /alertas`: o mesmo estado devolve 200 sem mudar nada, mesmo com outro `fim` (vale o já gravado) | o contrato não dizia; o primeiro encerramento é o que vale |
+| O idoso do alerta é deduzido na API: o dono da pulseira; senão, o único ocupante do quarto | "processar" os dados recebidos (enunciado §2): o hub não sabe quem é o residente |
+| Dois serviços de controlador no Compose com uma âncora YAML (`x-controlador`, `x-ambiente-controlador`) | a mesma imagem e a configuração comum num lugar só |
+| O `.env-example` lista também as variáveis opcionais, em branco (valem os padrões) | documenta todas as variáveis que o sistema lê |

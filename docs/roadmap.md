@@ -12,8 +12,8 @@ As decisões que orientam as fases (D1–D9) estão em [`decisoes.md`](decisoes.
 | Dia | Meta |
 |---|---|
 | qui 03/12 | Fases 0 e 1: estrutura, decisões, contrato, MER, DDLs, esqueleto uv |
-| sex 04/12 | Fase 2: esqueleto ponta a ponta no Compose |
-| sáb 05/12 | Fase 3: controlador completo |
+| sex 04/12 | Fase 2: esqueleto ponta a ponta no Compose (feita na quinta, 03/12) |
+| sáb 05/12 | Fase 3: controlador completo (feita na quinta, 03/12) |
 | dom 06/12 | Fase 4: API completa |
 | seg 07/12 | Fase 5 (segurança) e começo da Fase 6 (README, scripts) |
 | ter 08/12 | Fase 6: relatório e reprodução limpa; Fase 7: repositório no GitHub |
@@ -71,6 +71,7 @@ consulta); a mesma requisição sem chave recebe 401.
   leitura para o servidor deduplicar; alertas com upsert.
 - Laço contínuo com intervalo configurável; logs legíveis.
 - Segundo controlador (outro quarto) no Compose (D9).
+- `POST /alertas` na API (adiantado da Fase 4: os alertas do controlador dependem dele).
 - Testes no PC: montagem do comando HTTPie, decisão pelo código de saída, backoff.
 
 **Pronto quando:** ponta a ponta com a API derrubada e religada no meio do envio, a contagem no PostgreSQL bate com
@@ -79,8 +80,9 @@ as linhas enviadas, sem duplicata (RNF03).
 ## Fase 4 — API completa
 
 - Porte dos DAOs e das rotas da tarefa (D1, D2), com o mapeamento de erros por SQLSTATE.
-- `POST /alertas` (upsert), consultas com filtros, leituras por quarto, resolução de alertas, relatórios.
-- Cadastro inicial completo com Faker (idosos, pulseiras, cuidadores, histórico; D7).
+- Consultas com filtros, leituras por quarto, resolução de alertas, relatórios (`POST /alertas` foi feito na Fase 3).
+- Cadastro inicial completo com Faker (cuidadores e uma segunda ILPI; os idosos e as pulseiras dos quartos dos
+  controladores entraram na Fase 3; D7).
 - Testes: validação no PC; DAOs e rotas na integração (PostgreSQL na 5433).
 
 **Pronto quando:** os testes passam e todas as rotas de [`api.md`](api.md) respondem como documentado.

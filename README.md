@@ -4,8 +4,8 @@ Trabalho prático de **Fundamentos de Software e Arquitetura** (0323225, PSI, Es
 ecossistema de software ligado ao projeto integrativo do grupo, uma rede de sensores para monitoramento não invasivo
 de idosos em ILPIs (Instituições de Longa Permanência para Idosos).
 
-Um **controlador simulado** faz o papel do hub do quarto:
-1. gera leituras de portas, presença e temperatura, e alertas;
+Dois **controladores simulados**, um por quarto, fazem o papel do hub do quarto. Cada um:
+1. gera leituras de portas, presença e temperatura, e alertas (queda, pedido de ajuda, temperatura…), com o Faker;
 2. guarda o que gera num **SQLite** local;
 3. envia tudo, com o **HTTPie**, para uma **API REST em Flask**, que valida a **chave de API** e grava no
    **PostgreSQL**.
@@ -20,8 +20,8 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 └──────────────────────┘                              └──────────────────────┘          └──────────────┘
 ```
 
-> **Em construção** (entrega em 2026-12-09). O caminho das leituras já funciona de ponta a ponta no Compose; a
-> simulação completa, os alertas e as rotas de consulta vêm nas próximas fases. Em que etapa estamos:
+> **Em construção** (entrega em 2026-12-09). Os controladores, as leituras e os alertas já funcionam de ponta a ponta
+> no Compose; as rotas de consulta e cadastro vêm na próxima fase. Em que etapa estamos:
 > [`docs/estado.md`](docs/estado.md). O que falta: [`docs/pendencias.md`](docs/pendencias.md).
 
 ## Estrutura
@@ -35,7 +35,7 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 ├── docs/                documentação: contrato da API, bancos, arquitetura, estado, pendências, ...
 ├── relatorio/           enunciado, índice da entrega e relatório
 ├── aulas/               slides da disciplina (fora do git); índice em aulas/README.md
-├── docker-compose.yml   os três contêineres: db, api, controlador
+├── docker-compose.yml   os contêineres: db, api, controlador-101 e controlador-102
 ├── .env-example         nomes das variáveis de ambiente, sem valores
 └── pyproject.toml       dependências de desenvolvimento (uv); uv.lock fixa as versões
 ```
@@ -49,11 +49,11 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 
 *Versão provisória; a final vem na Fase 6.* Pré-requisito: Docker com Compose.
 
-1. Copie o `.env-example` para `.env` e preencha os quatro valores (`API_KEY`, `POSTGRES_DB`, `POSTGRES_USER`,
-   `POSTGRES_PASSWORD`).
+1. Copie o `.env-example` para `.env` e preencha `API_KEY`, `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`
+   (as outras variáveis podem ficar em branco).
 2. `docker compose up --build -d`
-3. `docker compose logs -f controlador`: a cada 10 s, uma leitura de temperatura é gravada no SQLite e enviada à API
-   com o HTTPie (`enviada (HTTP 201)`).
+3. `docker compose logs -f controlador-101`: o controlador grava 1 h de histórico fictício no SQLite e o envia à API
+   com o HTTPie (`enviada (HTTP 201)`); depois, a cada 10 s, novas leituras e, de vez em quando, alertas.
 
 Comandos do dia a dia (parar, recomeçar do zero, conferir os bancos) em
 [`docs/desenvolvimento.md`](docs/desenvolvimento.md#docker-compose).

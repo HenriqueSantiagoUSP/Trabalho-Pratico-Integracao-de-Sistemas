@@ -59,8 +59,9 @@ Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Ke
 | POST | `/leituras` | **ingestão**: grava uma leitura de sensor (idempotente pelo `id_origem`) | controlador | *testado* |
 | GET | `/leituras/<id>` | uma leitura | consulta | *testado* |
 | GET | `/leituras` | lista de leituras, com filtros | consulta | *proposto* |
-| POST | `/alertas` | **ingestão**: cria ou atualiza um alerta do hub (idempotente) | controlador | *proposto* |
-| GET | `/alertas`, `/alertas/<id>` | consulta de alertas, com filtros | consulta | *proposto* |
+| POST | `/alertas` | **ingestão**: cria ou atualiza um alerta do hub (idempotente) | controlador | *testado* |
+| GET | `/alertas/<id>` | um alerta | consulta | *testado* |
+| GET | `/alertas` | lista de alertas, com filtros | consulta | *proposto* |
 | POST | `/alertas/<id>/resolucao` | um cuidador encerra o alerta | consulta | *proposto* |
 | GET | `/alertas/<id>/ocupantes` | quem estava no quarto no dia do alerta | consulta | *proposto* |
 | DELETE | `/alertas/<id>` | apaga um alerta | administração | *proposto* |
@@ -74,7 +75,7 @@ Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Ke
 | GET | `/relatorios/atendimentos` | por cuidador: alertas resolvidos e tempo médio | consulta | *proposto* |
 | GET | `/relatorios/temperatura` | por quarto: média, mínima, máxima e última temperatura | consulta | *proposto* |
 
-*testado* = testes automáticos (`api/tests/`) e ponta a ponta no Compose (2026-12-03).
+*testado* = testes automáticos (`api/tests/`) e ponta a ponta no Compose (2026-12-03; alertas desde a Fase 3).
 
 ## Saúde
 
@@ -146,7 +147,7 @@ Processamento:
   se houver exatamente um; senão, nenhum (num quarto duplo não dá para saber).
 - **Alerta novo:** **201** + `Location: /alertas/<id_alerta>`.
 - **Alerta que já existe:**
-  - mesmo `estado` (e mesmo `fim`): **200**, nada muda (reenvio);
+  - mesmo `estado`: **200**, nada muda (reenvio; vale o `fim` já gravado);
   - `ativo` → `resolvido`/`cancelado`: **200**, grava `estado`, `fim` e `atualizado_em`;
   - encerrado → outro estado: **409** `{"erro": "alerta já encerrado"}`;
   - `tipo` ou `inicio` diferentes do gravado: **409**.

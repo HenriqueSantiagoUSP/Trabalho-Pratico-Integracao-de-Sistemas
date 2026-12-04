@@ -176,7 +176,8 @@ erDiagram
 - `hub` tem uma linha só (`CHECK (id_hub = 1)`): o `site` e o `quarto` vão em toda requisição.
 - **Colunas de envio** (as mesmas em `leitura` e `alerta`):
   - `situacao`: `pendente` → `enviada` (2xx) ou `rejeitada` (4xx definitivo);
-  - `tentativas` e `proxima_tentativa_em`: o backoff entre tentativas;
+  - `tentativas` e `proxima_tentativa_em`: quantas vezes já tentou e quando tenta de novo (a espera vale para o envio
+    inteiro, não só para a linha);
   - `enviada_em`, `status_http` e `ultimo_erro`: o último resultado.
 
   `situacao = 'enviada'` exige `enviada_em`.

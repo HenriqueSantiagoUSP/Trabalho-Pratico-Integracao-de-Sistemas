@@ -1,14 +1,32 @@
-# Ecossistema do trabalho: banco da API (PostgreSQL), API REST (Flask) e controlador simulado (SQLite + HTTPie).
+# Ecossistema do trabalho: banco da API (PostgreSQL), API REST (Flask) e dois controladores simulados (SQLite +
+# HTTPie), um por quarto.
 #
 # Uso: copie .env-example para .env, preencha os valores e rode
 #     docker compose up --build
 # Arquitetura e fluxo em docs/arquitetura.md; comandos do dia a dia em docs/desenvolvimento.md.
 #
-# Ordem de subida: db (pronto quando o pg_isready responde) → api (pronta quando GET /saude responde) → controlador.
+# Ordem de subida: db (pronto quando o pg_isready responde) → api (pronta quando GET /saude responde) → controladores.
 # Portas só em 127.0.0.1: a API em 5000 e o PostgreSQL em 5433 (a 5432 costuma estar ocupada por um PostgreSQL
 # instalado na máquina). Entre os contêineres, os serviços se acham pelo nome (db, api).
 
 name: integracao-ilpi
+
+# o que os dois controladores têm em comum (as chaves x- são ignoradas pelo Compose; << junta os mapas)
+x-ambiente-controlador: &ambiente-controlador
+  API_URL: http://api:5000
+  API_KEY: ${API_KEY}
+  SITE: butanta
+  INTERVALO: ${INTERVALO:-10}
+  HISTORICO_HORAS: ${HISTORICO_HORAS:-1}
+  ALERTAS_POR_HORA: ${ALERTAS_POR_HORA:-6}
+  LIMITE_POR_RODADA: ${LIMITE_POR_RODADA:-50}
+
+x-controlador: &controlador
+  build: ./controlador
+  depends_on:
+    api:
+      condition: service_healthy
+  restart: unless-stopped
 
 services:
   db:
@@ -51,22 +69,30 @@ services:
       retries: 30
     restart: unless-stopped
 
-  controlador:
-    build: ./controlador
+  # dois controladores (decisão D9): a mesma imagem, um por quarto, cada um com o seu SQLite
+  controlador-101:
+    <<: *controlador
     environment:
-      API_URL: http://api:5000
-      API_KEY: ${API_KEY}
-      SITE: butanta
+      <<: *ambiente-controlador
       QUARTO: quarto101
-      INTERVALO: ${INTERVALO:-10}
+      PULSEIRA: a1b2c3
+      SEMENTE: "101"
     volumes:
-      - dados_controlador:/data
+      - dados_controlador_101:/data
       - ./sql/controlador_sqlite.sql:/app/sql/controlador_sqlite.sql:ro
-    depends_on:
-      api:
-        condition: service_healthy
-    restart: unless-stopped
+
+  controlador-102:
+    <<: *controlador
+    environment:
+      <<: *ambiente-controlador
+      QUARTO: quarto102
+      PULSEIRA: d4e5f6
+      SEMENTE: "102"
+    volumes:
+      - dados_controlador_102:/data
+      - ./sql/controlador_sqlite.sql:/app/sql/controlador_sqlite.sql:ro
 
 volumes:
   dados_postgres:
-  dados_controlador:
+  dados_controlador_101:
+  dados_controlador_102:
