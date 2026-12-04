@@ -19,7 +19,7 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 - [ ] **Definir a ordem dos NUSPs** no nome do PDF (a mesma nas três submissões).
 - [ ] **Criar o repositório no GitHub** (Henrique Santiago cria) e configurar o `remote`. Antes do primeiro push,
   rodar a conferência de segredos de [`desenvolvimento.md`](desenvolvimento.md#git).
-- [ ] **Relatório PDF**: pronto em 4 páginas ([`relatorio/relatorio.pdf`](../relatorio/relatorio.pdf)); faltam o link do
+- [ ] **Relatório PDF**: pronto em 4 páginas ([`relatorio/Trabalho_Pratico_...pdf`](../relatorio/Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf)); faltam o link do
   GitHub e a ordem dos NUSPs (Fase 7).
 - [ ] **ZIP individual** de cada integrante, com o `.env` preenchido e o PDF (Fase 7).
 

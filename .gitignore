@@ -46,3 +46,9 @@ relatorio/**/*.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# Saída da compilação do relatório: o PDF entregue é o de nome padrão (relatorio/Trabalho_Pratico_...pdf)
+relatorio/relatorio.pdf
+
+# Pasta local com os ZIPs da entrega (têm o .env): nunca no repositório
+entrega/

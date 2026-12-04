@@ -13,6 +13,7 @@ virou um requisito verificável em [`docs/requisitos.md`](../docs/requisitos.md)
 | Turma | Piloto A (do padrão de nome do PDF) |
 | Prazo | **quarta, 2026-12-09** |
 | Entrega | e-Disciplinas, individual (ZIP por aluno) |
+| Repositório | https://github.com/HenriqueSantiagoUSP/Trabalho-Pr-tico-Integra-o-de-Sistemas |
 
 ## Equipe
 
@@ -24,8 +25,8 @@ A mesma da tarefa python sql e do projeto integrativo:
 | Henrique Guimarães Margarido | 5797753 |
 | Henrique Santiago | 16872729 |
 
-A **ordem** dos NUSPs no nome do PDF ainda não foi definida e tem de ser a mesma nas três submissões. Para
-referência, a tarefa python sql usou Dimitri, Henrique Santiago, Henrique G. Margarido.
+Ordem no nome do PDF e no relatório: **alfabética**, a da tabela acima (definida em 2026-12-04). O PDF entregue é
+[`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`](Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf), o mesmo nos três ZIPs.
 
 ## O que o enunciado pede
 
@@ -40,7 +41,7 @@ referência, a tarefa python sql usou Dimitri, Henrique Santiago, Henrique G. Ma
 | §3 Repositório | um único repositório GitHub; uma subpasta por aplicação (código, `Dockerfile`, `requirements.txt`); subpasta de SQLs com a criação de cada banco; na raiz `docker-compose.yml`, `README.md`, `.env-example` e scripts auxiliares | estrutura do repositório (RE10–RE13) | atendido, menos o GitHub, que ainda não foi criado (RE10) |
 | §3 README | sistema, tecnologias, como reproduzir, exemplos HTTPie | [`README.md`](../README.md) (RE14) | atendido (2026-12-04): exemplos rodados contra o Compose; reprodução limpa a partir de um clone |
 | §3 `.env-example` | só os nomes das variáveis, valores em branco (`API_KEY=`); sem `.env` nem credenciais no GitHub | raiz; `.gitignore` (RE15, RE16) | atendido; conferido por `tests/test_seguranca.py` e antes do push |
-| §4 Relatório | PDF de no máximo 5 páginas: link do GitHub e descrição; MER dos bancos; diagrama de arquitetura (aplicações, contêineres, bancos, interfaces, protocolos); endpoints (métodos, finalidades, autenticação) e fluxo de armazenamento local e transmissão do controlador | [`relatorio.pdf`](relatorio.pdf) (RE18–RE22) | pronto, em 4 páginas; falta o link do GitHub e a ordem dos NUSPs |
+| §4 Relatório | PDF de no máximo 5 páginas: link do GitHub e descrição; MER dos bancos; diagrama de arquitetura (aplicações, contêineres, bancos, interfaces, protocolos); endpoints (métodos, finalidades, autenticação) e fluxo de armazenamento local e transmissão do controlador | [`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`](Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf) (RE18–RE22) | pronto (2026-12-04): 4 páginas, com o link do repositório |
 | §4 Entrega | ZIP individual com o `.env` preenchido e o PDF; o mesmo PDF em todos os ZIPs | RE17, RE23 | pendente |
 | §5 Avaliação | integração, arquitetura, bancos de dados, API REST, uso da chave de API, simulação do controlador, conteinerização, documentação e reprodutibilidade | mapa em [`docs/requisitos.md`](../docs/requisitos.md#critérios-de-avaliação-enunciado-5) | — |
 
@@ -69,13 +70,14 @@ python relatorio/exportar_figura.py     # se o diagrama de docs/arquitetura.md m
 cd relatorio; latexmk -pdf relatorio.tex
 ```
 Antes da entrega: preencher `\repositorio` (o link) e conferir a ordem da equipe em `\equipe`, no topo de
-`relatorio.tex`; compilar; copiar `relatorio.pdf` com o nome padrão.
+`relatorio.tex`; compilar; copiar o `relatorio.pdf` da compilação (fora do git) para o nome padrão, que é o arquivo
+versionado e entregue.
 
 ## Arquivos desta pasta
 
 | Arquivo | O quê |
 |---|---|
 | [`enunciado.pdf`](enunciado.pdf) | enunciado do trabalho (versionado) |
-| `relatorio.tex`, [`relatorio.pdf`](relatorio.pdf) | o relatório (fonte e PDF compilado) |
+| `relatorio.tex`; [`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`](Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf) | o relatório: a fonte e o PDF entregue (o `relatorio.pdf` da compilação fica fora do git) |
 | `gerar_mer.py`, `mer_postgres.tex`, `mer_sqlite.tex` | o MER, gerado dos DDLs (não edite os `.tex` à mão) |
 | `exportar_figura.py`, `figuras/arquitetura.png` | a figura da arquitetura, exportada do Mermaid de `docs/` |
