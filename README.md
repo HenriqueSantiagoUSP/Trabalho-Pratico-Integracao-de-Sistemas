@@ -20,8 +20,8 @@ Cada parte roda no seu contêiner, orquestradas pelo **Docker Compose**.
 └──────────────────────┘                              └──────────────────────┘          └──────────────┘
 ```
 
-> **Em construção** (entrega em 2026-12-09). Os controladores, as leituras e os alertas já funcionam de ponta a ponta
-> no Compose; as rotas de consulta e cadastro vêm na próxima fase. Em que etapa estamos:
+> **Em construção** (entrega em 2026-12-09). O sistema funciona de ponta a ponta no Compose: controladores, leituras,
+> alertas, cadastro, consultas e relatórios. Faltam a revisão de segurança e a documentação de entrega. Em que etapa estamos:
 > [`docs/estado.md`](docs/estado.md). O que falta: [`docs/pendencias.md`](docs/pendencias.md).
 
 ## Estrutura

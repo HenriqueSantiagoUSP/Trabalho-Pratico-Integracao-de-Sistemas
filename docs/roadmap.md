@@ -14,7 +14,7 @@ As decisões que orientam as fases (D1–D9) estão em [`decisoes.md`](decisoes.
 | qui 03/12 | Fases 0 e 1: estrutura, decisões, contrato, MER, DDLs, esqueleto uv |
 | sex 04/12 | Fase 2: esqueleto ponta a ponta no Compose (feita na quinta, 03/12) |
 | sáb 05/12 | Fase 3: controlador completo (feita na quinta, 03/12) |
-| dom 06/12 | Fase 4: API completa |
+| dom 06/12 | Fase 4: API completa (feita na madrugada de sexta, 04/12) |
 | seg 07/12 | Fase 5 (segurança) e começo da Fase 6 (README, scripts) |
 | ter 08/12 | Fase 6: relatório e reprodução limpa; Fase 7: repositório no GitHub |
 | qua 09/12 | Fase 7: PDF final e ZIPs enviados |

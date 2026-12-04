@@ -10,6 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-04 | Fase 4 | API completa: CRUD do cadastro, consultas, transferência, resolução de alertas por cuidador, relatórios; cadastro inicial com a segunda ILPI e cuidadores |
 | 2026-12-03 | Fase 3 | dois controladores com simulação completa (Faker), alertas com upsert, espera exponencial; a API deduz o idoso do alerta |
 | 2026-12-03 | Fase 2 | caminho ponta a ponta no Compose: controlador (SQLite) → HTTPie → API Flask com chave → PostgreSQL, resistente à API fora do ar |
 | 2026-12-03 | decisões D1–D9 e Fase 1 | abordagem decidida; contrato da API, MER e DDLs dos dois bancos, testados no SQLite e num PostgreSQL 17 em contêiner; entrega marcada para 2026-12-09 |
@@ -186,3 +187,21 @@ Decisões tomadas ao escrever a simulação, os alertas e a espera do controlado
 | O idoso do alerta é deduzido na API: o dono da pulseira; senão, o único ocupante do quarto | "processar" os dados recebidos (enunciado §2): o hub não sabe quem é o residente |
 | Dois serviços de controlador no Compose com uma âncora YAML (`x-controlador`, `x-ambiente-controlador`) | a mesma imagem e a configuração comum num lugar só |
 | O `.env-example` lista também as variáveis opcionais, em branco (valem os padrões) | documenta todas as variáveis que o sistema lê |
+
+## API completa (Fase 4, 2026-12-04)
+
+Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
+
+| Decisão | Por quê |
+|---|---|
+| CRUD simples numa classe base (`TabelaDAO`) que monta o SQL com `psycopg.sql`, a partir dos nomes fixos de cada subclasse; consultas específicas com SQL por extenso | seis tabelas com o mesmo CRUD; os identificadores são escapados e nenhum vem da requisição (lista de permitidos, aula 6.1); os valores continuam como parâmetros |
+| Id do corpo que aponta para um registro inexistente → 400 (conferido antes); violação de chave estrangeira no DELETE → 409 | o erro de referência está no corpo (regra da tarefa); o 409 do DELETE é "registro em uso" |
+| Vaga conferida com o quarto travado (`SELECT … FOR UPDATE`) na admissão e na transferência | duas admissões simultâneas não lotam o quarto |
+| `PUT /quartos` não aceita capacidade menor que o número de ocupantes (409) | regra nova: a tarefa permitia deixar um quarto com mais gente que a capacidade |
+| Transferência com o campo `data` (a tarefa usava `dia`) e recusa data anterior à entrada no quarto atual (400) | nome igual ao do contrato; a data inválida daria um erro genérico do `CHECK` |
+| Busca de idoso por parte do nome, sem diferenciar maiúsculas (`ILIKE`); a tarefa buscava o nome exato | é o que se espera de um filtro de busca |
+| Resolução por cuidador de outra ILPI → 409 (a tarefa dava 400) | o corpo é válido; o conflito é com o estado do alerta, como diz o contrato |
+| Filtros opcionais das listas no próprio SQL (`%(x)s IS NULL OR coluna = %(x)s`) | uma consulta só, parametrizada, sem montar texto conforme os filtros |
+| Ocupantes do alerta pela data UTC do início | as datas do histórico seguem o calendário UTC, como os instantes |
+| Cadastro inicial com a segunda ILPI (Residencial Vila Sônia, quartos 201 e 202, três residentes) e três cuidadores por ILPI (Faker) | dados para consultas, relatórios e para testar "cuidador de outra ILPI" |
+| As tentativas do cadastro idempotente consomem números das sequências (a Vila Sônia ganhou o id 4 num banco que já existia) | é como o `ON CONFLICT DO NOTHING` funciona no PostgreSQL; os ids não precisam ser contínuos |

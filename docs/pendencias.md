@@ -24,33 +24,29 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Revisão do grupo
 
-- [ ] **Revisar o contrato**: [`api.md`](api.md) e [`banco.md`](banco.md). A ingestão de leituras e alertas já está
-  implementada; ajustes nas demais rotas entram antes ou durante a Fase 4.
+- [ ] **Revisar o contrato** ([`api.md`](api.md)) e o modelo ([`banco.md`](banco.md)): tudo já está implementado e
+  testado; ajustes pedidos pelo grupo entram antes da Fase 6.
 
-## Fase 4 — API completa (dom 06/12)
+## Fase 5 — Segurança (seg 07/12)
 
-Porte da tarefa python sql para o psycopg 3, seguindo [`api.md`](api.md).
+- [ ] **Matriz de testes da chave** em todas as rotas: sem chave, chave errada e chave certa, gerada a partir da
+  lista de rotas da própria API (`GET /`), para nenhuma rota nova escapar.
+- [ ] **Revisão do SQL**: nenhum valor montado em texto (só `psycopg.sql` com nomes fixos e `%s`); conferir também o
+  controlador.
+- [ ] **Segredos e portas**: `.env` fora do git e do histórico; `docker compose ps` só com portas em `127.0.0.1`; a
+  chave não aparece em log (o controlador já a esconde).
+- [ ] *Se sobrar tempo (D3):* chave por papel (controlador só envia; consulta só lê) e 403.
 
-- [ ] **Consultas**: `GET /leituras` (filtros `id_quarto`, `id_sensor`, `tipo`, `desde`, `limite`) e `GET /alertas`
-  (`estado`, `id_quarto`, `tipo`).
-- [ ] **CRUD do cadastro**: `/ilpis`, `/quartos`, `/sensores`, `/idosos`, `/cuidadores`, `/pulseiras`. Regras: vaga
-  no quarto, histórico ao criar idoso com quarto, `PUT /idosos` não troca de quarto, 409 para registro em uso.
-- [ ] **Rotas extras**: `POST /idosos/<id>/transferencia` (numa transação), `GET /idosos/<id>/historico`,
-  `GET /ilpis/<id>/idosos`, `GET /quartos/<id>/leituras`, `GET /alertas/<id>/ocupantes`, `DELETE /alertas/<id>`.
-- [ ] **Resolução de alertas**: `POST /alertas/<id>/resolucao` (cuidador da mesma ILPI; 409 se já encerrado).
-- [ ] **Relatórios**: alertas ativos, atendimentos por cuidador, temperatura por quarto.
-- [ ] **Cadastro completo**: cuidadores (para a resolução) e uma segunda ILPI.
-- [ ] **Testes de integração** de cada rota; [`api.md`](api.md) com a situação atualizada.
-
-## Fases 5 a 7
+## Fases 6 e 7
 
 Itens detalhados ao começar cada fase; o escopo está em [`roadmap.md`](roadmap.md).
 
-- [ ] **Fase 5** (seg 07/12): segurança (matriz de testes da API Key, conferência de segredos; papéis e 403 só se
-  sobrar tempo); RNF02 (subir do zero 3 vezes seguidas).
-- [ ] **Fase 6** (seg 07/12 a ter 08/12): README final com exemplos HTTPie, scripts auxiliares na raiz, relatório
-  em LaTeX; definir como exportar os diagramas Mermaid para o PDF (não há Node na máquina); reprodução limpa a partir
-  de um clone novo.
+- [ ] **Fase 6** (seg 07/12 a ter 08/12):
+  - README final com exemplos HTTPie;
+  - scripts auxiliares na raiz: subir, demonstrar e conferir (o SQLite de cada controlador contra o PostgreSQL,
+    como foi feito na verificação das Fases 3 e 4);
+  - relatório em LaTeX; definir como exportar os diagramas Mermaid para o PDF (não há Node na máquina);
+  - reprodução limpa a partir de um clone novo.
 - [ ] **Fase 7** (ter 08/12 a qua 09/12): GitHub, PDF com o nome padrão, ZIPs.
 
 ## Futuro (sem data)
@@ -60,6 +56,13 @@ Itens detalhados ao começar cada fase; o escopo está em [`roadmap.md`](roadmap
 
 ## Concluído
 
+- [x] **2026-12-04 — Fase 4: API completa.**
+  - CRUD do cadastro, transferência com histórico, consultas com filtros, resolução de alertas por cuidador,
+    ocupantes, relatórios; cadastro inicial com a segunda ILPI e os cuidadores.
+  - Verificado:
+    - integração: 167 testes, contra um PostgreSQL descartável e contra o do Compose;
+    - ponta a ponta pelo HTTPie do host: resolução 200/409, transferência para quarto cheio 409, relatórios;
+    - subida do zero com a conferência SQLite × PostgreSQL batendo.
 - [x] **2026-12-03 — Fase 3: controlador completo.**
   - Simulação com o Faker (portas, presença, temperatura, alertas com desfecho), histórico fictício num banco novo,
     alertas no outbox com upsert, envio de alertas antes das leituras, espera exponencial, dois controladores no

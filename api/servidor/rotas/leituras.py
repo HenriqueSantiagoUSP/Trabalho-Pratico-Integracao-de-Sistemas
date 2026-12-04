@@ -1,5 +1,6 @@
 """
-Leituras de sensores: a ingestão (POST /leituras), usada pelo controlador, e a consulta de uma leitura.
+Leituras de sensores: a ingestão (POST /leituras), usada pelo controlador, e a consulta (lista com filtros e uma
+leitura).
 
 POST /leituras é idempotente pelo id_origem (UUID gerado no controlador): o reenvio de uma leitura já gravada
 devolve 200 com a leitura existente, sem duplicar (docs/api.md, Ingestão).
@@ -18,7 +19,11 @@ from ..validacao import (
     campo_numero,
     campo_opcao,
     campo_uuid,
+    instante_da_query,
+    inteiro_da_query,
     ler_json,
+    limite_da_query,
+    opcao_da_query,
 )
 
 bp = Blueprint("leituras", __name__)
@@ -71,6 +76,16 @@ def receber_leitura():
             return dao.buscar_por_origem(leitura["id_origem"]), 200
         gravada = dao.buscar(id_leitura)
     return gravada, 201, {"Location": url_for("leituras.buscar_leitura", id_leitura=id_leitura)}
+
+
+@bp.get("/leituras")
+def listar_leituras():
+    """As mais novas primeiro. Filtros: id_quarto, id_sensor, tipo, desde (instante), limite (padrão 100)."""
+    filtros = {"id_quarto": inteiro_da_query("id_quarto"), "id_sensor": inteiro_da_query("id_sensor"),
+               "tipo": opcao_da_query("tipo", TIPOS_SENSOR), "desde": instante_da_query("desde"),
+               "limite": limite_da_query(padrao=100)}
+    with conexao() as con:
+        return LeituraDAO(con).listar(**filtros)
 
 
 @bp.get("/leituras/<int:id_leitura>")

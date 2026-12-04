@@ -18,7 +18,7 @@ from flask import Flask
 from . import autenticacao, banco, erros
 from .cadastro_inicial import popular
 from .formato import ProvedorJSON
-from .rotas import alertas, leituras, saude
+from .rotas import alertas, cadastro, idosos, leituras, relatorios, saude
 
 
 def criar_app(api_key: str | None = None, conninfo: str | None = None) -> Flask:
@@ -33,6 +33,9 @@ def criar_app(api_key: str | None = None, conninfo: str | None = None) -> Flask:
     app.register_blueprint(saude.bp)
     app.register_blueprint(leituras.bp)
     app.register_blueprint(alertas.bp)
+    app.register_blueprint(cadastro.bp)
+    app.register_blueprint(idosos.bp)
+    app.register_blueprint(relatorios.bp)
 
     @app.get("/")
     def inicio():

@@ -6,8 +6,8 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 
 > **Situação:** *testado* ponta a ponta no Compose (Fases 2 e 3, 2026-12-03). Dois controladores simulam portas,
 > presença, temperatura e alertas, guardam tudo no SQLite e enviam com o HTTPie; a API confere a chave e grava no
-> PostgreSQL. Com a API derrubada e religada, nada se perde nem se duplica. Ainda *decididas, não implementadas*: as
-> rotas de consulta e cadastro ([`api.md`](api.md) tem a situação de cada rota).
+> PostgreSQL. Com a API derrubada e religada, nada se perde nem se duplica. Desde a Fase 4 (2026-12-04), todas as
+> rotas de [`api.md`](api.md) estão testadas: consultas, cadastro, resolução de alertas e relatórios.
 
 ## Visão geral
 

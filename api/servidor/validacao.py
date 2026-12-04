@@ -6,6 +6,7 @@ erros.py transforma numa resposta {"erro": "..."} com o código HTTP certo. Muda
 em ISO 8601 com fuso (docs/api.md) e os campos de número, UUID e lista de opções.
 """
 
+import re
 import uuid
 from datetime import UTC, date, datetime
 
@@ -127,3 +128,77 @@ def buscar_ou_404(objeto, identificador, recurso: str):
     if objeto is None:
         raise ErroRequisicao(404, f"{recurso} {identificador} não existe")
     return objeto
+
+
+# --- acrescentados na Fase 4 ---------------------------------------------------------------------------------------
+
+_CODIGO = re.compile(r"[a-z0-9_]+")
+_MAC = re.compile(r"[0-9a-f]{6}")
+
+
+def campo_codigo(dados: dict, nome: str, obrigatorio: bool = True) -> str | None:
+    """Identificador curto usado como chave natural (site, código do quarto, lugar): minúsculas, dígitos e _."""
+    valor = campo(dados, nome, str, obrigatorio)
+    if valor is not None and not _CODIGO.fullmatch(valor):
+        raise ErroRequisicao(400, f"o campo {nome} só aceita letras minúsculas sem acento, dígitos e _ "
+                                  "(ex.: quarto101)")
+    return valor
+
+
+def campo_mac(dados: dict, nome: str, obrigatorio: bool = True) -> str | None:
+    """Id da pulseira: os 3 últimos bytes do MAC, 6 hexadecimais minúsculos."""
+    valor = campo(dados, nome, str, obrigatorio)
+    if valor is not None and not _MAC.fullmatch(valor):
+        raise ErroRequisicao(400, f"o campo {nome} deve ter 6 hexadecimais minúsculos (ex.: a1b2c3)")
+    return valor
+
+
+def campo_positivo(dados: dict, nome: str, padrao: int) -> int:
+    """Inteiro maior que zero; ausente ou null vale `padrao`."""
+    valor = campo(dados, nome, int, obrigatorio=False)
+    if valor is None:
+        return padrao
+    if valor < 1:
+        raise ErroRequisicao(400, f"o campo {nome} deve ser maior que zero")
+    return valor
+
+
+def referencia(dao, dados: dict, nome: str, obrigatorio: bool = True, tipo: type = int):
+    """
+    Id do corpo que aponta para outro registro (chave estrangeira, por exemplo id_quarto). 400 se ele não existir:
+    o erro está no corpo da requisição, não na URL.
+    """
+    identificador = campo(dados, nome, tipo, obrigatorio)
+    if identificador is not None and not dao.existe(identificador):
+        raise ErroRequisicao(400, f"{nome} {identificador} não existe")
+    return identificador
+
+
+def opcao_da_query(nome: str, opcoes) -> str | None:
+    texto = request.args.get(nome)
+    if texto is not None and texto not in opcoes:
+        raise ErroRequisicao(400, f"o parâmetro {nome} deve ser um de: {', '.join(opcoes)}")
+    return texto
+
+
+def instante_da_query(nome: str) -> datetime | None:
+    texto = request.args.get(nome)
+    if texto is None:
+        return None
+    try:
+        return texto_para_instante(texto)
+    except ValueError:
+        raise ErroRequisicao(400, f"o parâmetro {nome} deve ser um instante ISO 8601 com fuso, "
+                                  "ex.: 2026-12-03T20:15:00Z") from None
+
+
+def limite_da_query(padrao: int, maximo: int = 1000) -> int:
+    limite = inteiro_da_query("limite", padrao)
+    if not 1 <= limite <= maximo:
+        raise ErroRequisicao(400, f"o parâmetro limite deve estar entre 1 e {maximo}")
+    return limite
+
+
+def hoje() -> date:
+    """A data de hoje em UTC (as datas do histórico são do calendário UTC, como os instantes)."""
+    return datetime.now(UTC).date()

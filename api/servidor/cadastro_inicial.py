@@ -11,7 +11,8 @@ são criados num quarto que ainda não tem ninguém.
   docker-compose.yml). Nomes e datas de nascimento dos idosos vêm do Faker, com semente fixa: o mesmo cadastro em
   toda máquina.
 
-Fase 4: cuidadores e uma segunda ILPI (porte do gerador_dados.py da tarefa).
+Cada ILPI ganha CUIDADORES_POR_ILPI cuidadores (só se ainda não tiver nenhum), com nome e id do Telegram do Faker:
+são eles que resolvem os alertas pela API (POST /alertas/<id>/resolucao).
 """
 
 from datetime import date
@@ -25,6 +26,7 @@ SEMENTE = 42
 ILPIS = [
     # nome, site, endereço (fictício)
     ("ILPI Butantã", "butanta", "Rua das Acácias, 120 - Butantã, São Paulo - SP"),
+    ("Residencial Vila Sônia", "vila_sonia", "Avenida dos Ipês, 455 - Vila Sônia, São Paulo - SP"),
 ]
 
 QUARTOS = {
@@ -33,7 +35,12 @@ QUARTOS = {
         ("quarto101", 2, ["a1b2c3", "b2c3d4"]),
         ("quarto102", 1, ["d4e5f6"]),
     ],
+    "vila_sonia": [            # sem controlador no Compose: só cadastro, para consultas e relatórios
+        ("quarto201", 2, ["c3d4e5", "e5f6a7"]),
+        ("quarto202", 1, ["f6a7b8"]),
+    ],
 }
+CUIDADORES_POR_ILPI = 3
 
 SENSORES = [
     # tipo, lugar, modelo: os do hub do projeto integrativo
@@ -49,7 +56,7 @@ def popular(con: Connection) -> dict:
     cur = con.cursor(row_factory=tuple_row)   # tuplas, venha a conexão do pool (dict_row) ou não
     fake = Faker("pt_BR")
     fake.seed_instance(SEMENTE)
-    novos = {"ilpi": 0, "quarto": 0, "sensor": 0, "idoso": 0, "pulseira": 0}
+    novos = {"ilpi": 0, "quarto": 0, "sensor": 0, "idoso": 0, "pulseira": 0, "cuidador": 0}
 
     for nome, site, endereco in ILPIS:
         novos["ilpi"] += cur.execute(
@@ -100,4 +107,18 @@ def popular(con: Connection) -> dict:
                     "INSERT INTO pulseira (id_pulseira, id_idoso) VALUES (%s, %s) ON CONFLICT (id_pulseira) DO NOTHING",
                     (id_pulseira, id_idoso),
                 ).rowcount
+
+    # cuidadores: depois dos idosos, para não mudar a sequência do Faker dos nomes acima
+    for _, site, _ in ILPIS:
+        id_ilpi = cur.execute("SELECT id_ilpi FROM ilpi WHERE site = %s", (site,)).fetchone()[0]
+        tem_cuidador = cur.execute("SELECT 1 FROM cuidador WHERE id_ilpi = %s LIMIT 1", (id_ilpi,)).fetchone()
+        for _ in range(CUIDADORES_POR_ILPI):
+            nome, telegram_id = fake.name(), fake.numerify("#########")
+            if tem_cuidador:
+                continue
+            novos["cuidador"] += cur.execute(
+                "INSERT INTO cuidador (id_ilpi, nome, telegram_id) VALUES (%s, %s, %s) "
+                "ON CONFLICT (telegram_id) DO NOTHING",
+                (id_ilpi, nome, telegram_id),
+            ).rowcount
     return novos

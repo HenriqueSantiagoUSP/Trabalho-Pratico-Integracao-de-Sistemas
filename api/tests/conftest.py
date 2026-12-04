@@ -22,17 +22,17 @@ DDL = (Path(__file__).resolve().parents[2] / "sql" / "api_postgres.sql").read_te
 SEM_BANCO = "host=127.0.0.1 port=9 dbname=nada user=nada connect_timeout=1"   # porta 9: conexão recusada
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def chave():
     return CHAVE
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def cabecalho():
     return {"X-API-Key": CHAVE}
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def conninfo_sem_banco():
     return SEM_BANCO
 
@@ -71,3 +71,36 @@ def cliente(conninfo_teste):
     app = criar_app(api_key=CHAVE, conninfo=conninfo_teste)
     yield app.test_client()
     app.extensions["pool"].close()
+
+
+class Api:
+    """Atalhos para as requisições com a chave (testes de integração)."""
+
+    def __init__(self, cliente, cabecalho):
+        self.cliente, self.cabecalho = cliente, cabecalho
+
+    def get(self, url):
+        return self.cliente.get(url, headers=self.cabecalho)
+
+    def post(self, url, corpo=None):
+        return self.cliente.post(url, json=corpo if corpo is not None else {}, headers=self.cabecalho)
+
+    def put(self, url, corpo):
+        return self.cliente.put(url, json=corpo, headers=self.cabecalho)
+
+    def delete(self, url):
+        return self.cliente.delete(url, headers=self.cabecalho)
+
+
+@pytest.fixture
+def api(cliente, cabecalho):
+    return Api(cliente, cabecalho)
+
+
+@pytest.fixture
+def ilpi(api):
+    """Uma ILPI nova, só deste teste (site aleatório)."""
+    resposta = api.post("/ilpis", {"nome": "ILPI de teste", "site": f"teste_{uuid.uuid4().hex[:8]}",
+                                   "endereco": "Rua A, 1"})
+    assert resposta.status_code == 201
+    return resposta.get_json()

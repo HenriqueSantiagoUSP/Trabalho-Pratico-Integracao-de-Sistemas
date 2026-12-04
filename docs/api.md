@@ -58,24 +58,25 @@ Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Ke
 | GET | `/` | lista das rotas | qualquer cliente | *testado* |
 | POST | `/leituras` | **ingestão**: grava uma leitura de sensor (idempotente pelo `id_origem`) | controlador | *testado* |
 | GET | `/leituras/<id>` | uma leitura | consulta | *testado* |
-| GET | `/leituras` | lista de leituras, com filtros | consulta | *proposto* |
+| GET | `/leituras` | lista de leituras, com filtros | consulta | *testado* |
 | POST | `/alertas` | **ingestão**: cria ou atualiza um alerta do hub (idempotente) | controlador | *testado* |
 | GET | `/alertas/<id>` | um alerta | consulta | *testado* |
-| GET | `/alertas` | lista de alertas, com filtros | consulta | *proposto* |
-| POST | `/alertas/<id>/resolucao` | um cuidador encerra o alerta | consulta | *proposto* |
-| GET | `/alertas/<id>/ocupantes` | quem estava no quarto no dia do alerta | consulta | *proposto* |
-| DELETE | `/alertas/<id>` | apaga um alerta | administração | *proposto* |
-| GET, POST | `/ilpis`, `/quartos`, `/sensores`, `/idosos`, `/cuidadores`, `/pulseiras` | lista (com filtros) e cria | consulta / administração | *proposto* |
-| GET, PUT, DELETE | `/<recurso>/<id>` dos mesmos seis | lê, substitui, apaga | consulta / administração | *proposto* |
-| GET | `/ilpis/<id>/idosos` | idosos da ILPI, com quarto e pulseira | consulta | *proposto* |
-| GET | `/quartos/<id>/leituras` | últimas leituras dos sensores do quarto | consulta | *proposto* |
-| POST | `/idosos/<id>/transferencia` | troca o idoso de quarto e atualiza o histórico | administração | *proposto* |
-| GET | `/idosos/<id>/historico` | estadias do idoso | consulta | *proposto* |
-| GET | `/relatorios/alertas-ativos` | alertas em aberto, com ILPI, quarto e idoso | consulta | *proposto* |
-| GET | `/relatorios/atendimentos` | por cuidador: alertas resolvidos e tempo médio | consulta | *proposto* |
-| GET | `/relatorios/temperatura` | por quarto: média, mínima, máxima e última temperatura | consulta | *proposto* |
+| GET | `/alertas` | lista de alertas, com filtros | consulta | *testado* |
+| POST | `/alertas/<id>/resolucao` | um cuidador encerra o alerta | consulta | *testado* |
+| GET | `/alertas/<id>/ocupantes` | quem estava no quarto no dia do alerta | consulta | *testado* |
+| DELETE | `/alertas/<id>` | apaga um alerta | administração | *testado* |
+| GET, POST | `/ilpis`, `/quartos`, `/sensores`, `/idosos`, `/cuidadores`, `/pulseiras` | lista (com filtros) e cria | consulta / administração | *testado* |
+| GET, PUT, DELETE | `/<recurso>/<id>` dos mesmos seis | lê, substitui, apaga | consulta / administração | *testado* |
+| GET | `/ilpis/<id>/idosos` | idosos da ILPI, com quarto e pulseira | consulta | *testado* |
+| GET | `/quartos/<id>/leituras` | últimas leituras dos sensores do quarto | consulta | *testado* |
+| POST | `/idosos/<id>/transferencia` | troca o idoso de quarto e atualiza o histórico | administração | *testado* |
+| GET | `/idosos/<id>/historico` | estadias do idoso | consulta | *testado* |
+| GET | `/relatorios/alertas-ativos` | alertas em aberto, com ILPI, quarto e idoso | consulta | *testado* |
+| GET | `/relatorios/atendimentos` | por cuidador: alertas resolvidos e tempo médio | consulta | *testado* |
+| GET | `/relatorios/temperatura` | por quarto: média, mínima, máxima e última temperatura | consulta | *testado* |
 
-*testado* = testes automáticos (`api/tests/`) e ponta a ponta no Compose (2026-12-03; alertas desde a Fase 3).
+*testado* = testes automáticos (`api/tests/`) e ponta a ponta no Compose (leituras na Fase 2, alertas na Fase 3, o
+resto na Fase 4, 2026-12-04).
 
 ## Saúde
 
@@ -181,19 +182,24 @@ http :5000/leituras X-API-Key:$API_KEY id_quarto==1 tipo==temperatura limite==10
 
 ### `GET /alertas`
 
-Mais novos primeiro. Filtros: `estado`, `id_quarto`, `tipo`. `GET /alertas/<id>`: 200 ou 404.
+Mais novos primeiro. Filtros: `estado`, `id_quarto`, `tipo`, `limite` (padrão 100, máximo 1000).
+`GET /alertas/<id>`: 200 ou 404.
 `DELETE /alertas/<id>`: 204 ou 404.
 
 ### `POST /alertas/<id>/resolucao`
 
 Um cuidador encerra o alerta. Corpo: `id_cuidador` (inteiro, obrigatório), `fim` (instante, opcional; padrão: agora).
 - **200**: alerta com `estado = resolvido`, `fim` e `id_cuidador`.
-- **400**: cuidador não cadastrado. **404**: alerta não existe.
+- **400**: cuidador não cadastrado; `fim` antes do início. **404**: alerta não existe.
 - **409**: alerta já encerrado, ou cuidador de outra ILPI.
+
+Se o hub informar depois o mesmo encerramento (`POST /alertas` com `estado = resolvido`), nada muda (200); se
+informar outro (`cancelado`), recebe 409 e o controlador marca o envio como rejeitado.
 
 ### `GET /alertas/<id>/ocupantes`
 
-Idosos que estavam no quarto no dia do início do alerta, pelo `historico_quarto`. 200 (lista) ou 404.
+Idosos que estavam no quarto no dia (UTC) do início do alerta, pelo `historico_quarto`: `id_idoso`, `nome`,
+`data_entrada`, `data_saida`. 200 (lista) ou 404.
 
 ## Cadastro (CRUD)
 
@@ -204,6 +210,9 @@ Seis recursos com o mesmo formato (porte da tarefa python sql):
 - `PUT /<recurso>/<id>`: substitui todos os campos (os mesmos obrigatórios do POST; 200);
 - `DELETE /<recurso>/<id>`: apaga (204; **409** se o registro estiver em uso, por exemplo um quarto ocupado).
 
+A resposta tem as colunas da tabela (`sql/api_postgres.sql`), por exemplo
+`{"id_quarto": 1, "id_ilpi": 1, "codigo": "quarto101", "capacidade": 2}`.
+
 | Rota | Campos do corpo | Filtros da lista |
 |---|---|---|
 | `/ilpis` | `nome`, `site`, `endereco` | — |
@@ -211,10 +220,13 @@ Seis recursos com o mesmo formato (porte da tarefa python sql):
 | `/sensores` | `id_quarto`, `tipo`, `lugar`, `modelo` | `id_quarto` |
 | `/idosos` | `nome`, `data_nascimento`, `id_quarto` (opcional) | `nome` (parte do nome) |
 | `/cuidadores` | `id_ilpi`, `nome`, `telegram_id` (opcional) | `id_ilpi` |
-| `/pulseiras` | `id_pulseira` (só no POST: é o MAC), `id_idoso` (opcional) | `reserva=true` (sem dono) |
+| `/pulseiras` | `id_pulseira` (só no POST: é o MAC; a URL usa o MAC, `/pulseiras/a1b2c3`), `id_idoso` (opcional; `null` no PUT devolve a pulseira à reserva) | `reserva=true` (sem dono) |
 
 Regras:
 - Valor duplicado em coluna única (`site`, (`id_ilpi`, `codigo`), `telegram_id`, uma pulseira por idoso…): **409**.
+- Id do corpo que aponta para um registro inexistente (`id_ilpi`, `id_quarto`, `id_idoso`): **400**.
+- `site`, `codigo` e `lugar` só com letras minúsculas sem acento, dígitos e `_`: **400** fora disso.
+- `PUT /quartos/<id>` com `capacidade` menor que o número de ocupantes: **409**.
 - `POST /idosos` com `id_quarto`: confere a vaga (capacidade; **409** se cheio) e abre a estadia no histórico com a
   data de hoje.
 - `PUT /idosos/<id>` **não troca de quarto** (**409**): use a transferência, que mantém o histórico.
@@ -229,15 +241,20 @@ http DELETE :5000/ilpis/3 X-API-Key:$API_KEY
 
 | Rota | Corpo / parâmetros | Resposta |
 |---|---|---|
-| `POST /idosos/<id>/transferencia` | `id_quarto` (obrigatório), `data` (padrão: hoje) | 200 com o idoso; 409 se o quarto estiver cheio ou for o mesmo. Numa transação: fecha a estadia atual, abre a nova e atualiza `idoso.id_quarto` |
-| `GET /idosos/<id>/historico` | — | estadias, da mais nova para a mais antiga |
-| `GET /ilpis/<id>/idosos` | — | idosos com quarto e pulseira |
+| `POST /idosos/<id>/transferencia` | `id_quarto` (obrigatório), `data` (padrão: hoje, UTC) | 200 com o idoso; 409 se o quarto estiver cheio ou for o mesmo; 400 se a `data` for anterior à entrada no quarto atual. Numa transação: fecha a estadia atual, abre a nova e atualiza `idoso.id_quarto` |
+| `GET /idosos/<id>/historico` | — | estadias (`id_registro`, `id_quarto`, `quarto`, `data_entrada`, `data_saida`), da mais nova para a mais antiga |
+| `GET /ilpis/<id>/idosos` | — | idosos com quarto e pulseira (`id_idoso`, `nome`, `data_nascimento`, `id_quarto`, `quarto`, `id_pulseira`) |
 | `GET /quartos/<id>/leituras` | `limite` (padrão 50) | últimas leituras dos sensores do quarto |
 
 ## Relatórios
 
 | Rota | Conteúdo |
 |---|---|
-| `GET /relatorios/alertas-ativos` | alertas com `estado = ativo`, com ILPI, quarto, idoso e há quantos minutos estão abertos |
-| `GET /relatorios/atendimentos` | por cuidador: quantos alertas resolveu e o tempo médio entre início e fim (min) |
-| `GET /relatorios/temperatura` | por quarto: média, mínima, máxima e última temperatura (°C), com o instante da última |
+| `GET /relatorios/alertas-ativos` | alertas com `estado = ativo`: `id_alerta`, `tipo`, `inicio`, `ilpi`, `quarto`, `idoso`, `id_pulseira`, `detalhe`, `minutos_aberto` |
+| `GET /relatorios/atendimentos` | por cuidador: `id_cuidador`, `cuidador`, `ilpi`, `alertas` (resolvidos), `minutos_em_media` (entre início e fim) |
+| `GET /relatorios/temperatura` | por quarto: `site`, `quarto`, `leituras`, `media`, `minima`, `maxima`, `ultima` (°C) e `ultima_em` |
+
+```
+http :5000/relatorios/temperatura X-API-Key:$API_KEY
+http POST :5000/alertas/7/resolucao X-API-Key:$API_KEY id_cuidador:=1
+```

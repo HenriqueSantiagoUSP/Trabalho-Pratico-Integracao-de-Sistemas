@@ -15,6 +15,16 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Fase 4 concluída (2026-12-04):** a API está completa e todas as rotas de [`api.md`](api.md) estão testadas:
+- CRUD do cadastro (ILPIs, quartos, sensores, idosos, cuidadores, pulseiras), com as regras de vaga e de registro em
+  uso;
+- transferência de quarto com histórico;
+- consultas de leituras e alertas com filtros;
+- resolução de alertas por um cuidador da mesma ILPI e quem estava no quarto;
+- os três relatórios.
+
+O cadastro inicial ganhou a segunda ILPI e os cuidadores.
+
 **Fase 3 concluída (2026-12-03):** dois controladores (quarto101 e quarto102) simulam portas, presença, temperatura e
 alertas com o Faker, nascem com 1 h de histórico fictício no SQLite e enviam tudo com o HTTPie, alertas primeiro e com
 espera crescente quando a API cai. A API recebe os alertas (`POST /alertas`, com upsert) e deduz o idoso. Com a API
@@ -30,9 +40,10 @@ leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas pron
 
 **Entrega: quarta, 2026-12-09** (calendário em [`roadmap.md`](roadmap.md#calendário-até-a-entrega)).
 
-**Próximo passo:** Fase 4 (dom 06/12), a API completa: consultas com filtros, CRUD do cadastro, resolução de
-alertas por um cuidador e relatórios, portados da tarefa. As Fases 2 e 3 terminaram antes do calendário. Em paralelo,
-o grupo revisa o contrato ([`pendencias.md`](pendencias.md)).
+**Próximo passo:** Fase 5 (seg 07/12), a revisão de segurança (matriz de testes da chave, SQL parametrizado,
+segredos fora do git, portas), e então a Fase 6, a documentação de entrega (README com exemplos HTTPie, scripts
+auxiliares, relatório). As Fases 2 a 4 terminaram antes do calendário. Em paralelo, o grupo revisa o contrato e
+define a ordem dos NUSPs ([`pendencias.md`](pendencias.md)).
 
 ## Situação por fase
 
@@ -42,12 +53,58 @@ o grupo revisa o contrato ([`pendencias.md`](pendencias.md)).
 | 1 | Contrato (`api.md`), MER (`banco.md`), DDLs em `sql/`, esqueleto uv | feito; falta a revisão do contrato pelo grupo | testes no PC (22) e integração (19) dos DDLs; erros plantados; diário de 2026-12-03 |
 | 2 | Esqueleto ponta a ponta (Compose com 3 serviços, `/saude`, `POST /leituras`, API Key, uma leitura enviada) | feito | testes no PC (73), integração (101 no total), ponta a ponta no Compose com a API derrubada e religada (diário de 2026-12-03) |
 | 3 | Controlador completo (gerador, outbox, retry, idempotência, alertas) | feito | testes no PC (107), integração (145 no total), ponta a ponta com dois controladores e a API derrubada e religada, conferido item por item (diário de 2026-12-03) |
-| 4 | API completa (porte da tarefa, consultas, cadastro inicial, testes) | não iniciada | — |
+| 4 | API completa (porte da tarefa, consultas, cadastro inicial, testes) | feito | integração (167 testes, também contra o banco do Compose), ponta a ponta pelo HTTPie do host, subida do zero (diário de 2026-12-04) |
 | 5 | Segurança e controle de acesso | não iniciada | — |
 | 6 | Documentação de entrega (README final, scripts, relatório) | não iniciada | — |
 | 7 | Entrega (GitHub, PDF, ZIPs) | não iniciada | — |
 
 ## Diário
+
+### 2026-12-04 — Fase 4: API completa
+
+- **Objetivo:** portar da tarefa o resto da API (cadastro, consultas, transferência, resolução, relatórios) para o
+  psycopg 3, seguindo o contrato.
+- **Feito:**
+  - `daos.py`:
+    - `TabelaDAO`: o CRUD de cada tabela com `psycopg.sql`, a partir de nomes fixos;
+    - DAOs de ILPI, quarto, sensor, cuidador, pulseira, idoso (busca por nome, idosos da ILPI, transferência) e
+      histórico;
+    - lista de leituras e de alertas com filtros; ocupantes do alerta; os três relatórios;
+  - rotas novas:
+    - `cadastro.py`: ILPIs, quartos, sensores, cuidadores, pulseiras, idosos da ILPI, leituras do quarto;
+    - `idosos.py`: CRUD, transferência, histórico;
+    - `relatorios.py`;
+    - `GET /leituras`, `GET /alertas`, `DELETE /alertas/<id>`, `POST /alertas/<id>/resolucao`,
+      `GET /alertas/<id>/ocupantes`;
+  - regras:
+    - vaga conferida com o quarto travado;
+    - `PUT /idosos` não troca de quarto;
+    - a capacidade do quarto não fica menor que os ocupantes;
+    - referência inexistente no corpo → 400; registro em uso → 409;
+  - cadastro inicial: a ILPI Vila Sônia (quartos 201 e 202, três residentes com pulseira) e três cuidadores por ILPI;
+  - `validacao.py`: código, MAC, inteiro positivo, referência, filtros da URL (opção, instante, limite);
+  - testes: `api/tests/test_cadastro.py` e `api/tests/test_consultas.py`;
+  - docs: [`api.md`](api.md) (todas as rotas *testadas*, campos das respostas, regras novas),
+    [`decisoes.md`](decisoes.md#api-completa-fase-4-2026-12-04).
+- **Verificado:**
+  - testes no PC: 107 passando (60 de integração pulados);
+  - integração: 167 passando contra um `postgres:17-alpine` descartável. Também passam rodando as consultas antes do
+    cadastro, então não dependem da ordem;
+  - os mesmos 167 passam contra o PostgreSQL do Compose, sem deixar schema de teste para trás;
+  - ponta a ponta:
+    - API nova sobre os volumes da Fase 3: o cadastro idempotente acrescentou só a Vila Sônia e os cuidadores;
+    - pelo HTTPie do host: as ILPIs, os idosos da ILPI com pulseira, as leituras do quarto e os ocupantes no dia;
+    - a resolução de um alerta ativo do controlador → 200; de novo → 409 "o alerta já está resolvido";
+    - a transferência para um quarto cheio → 409;
+    - os relatórios de atendimentos (a cuidadora com 1 alerta) e de temperatura por quarto;
+  - subida do zero (`down -v`), a terceira desde o início: 8 s até os controladores; o cadastro completo entrou; a
+    conferência SQLite × PostgreSQL bateu item por item nos dois quartos;
+  - `ruff check` limpo.
+- **Corrigido no caminho:**
+  - as fixtures constantes dos testes passaram a ter escopo de sessão (a de módulo `ids` não podia usá-las);
+  - a fixture `ids` passou a olhar só as ILPIs do cadastro inicial, porque os testes de cadastro criam outras, sem
+    cuidadores.
+- **Não verificado:** a reprodução limpa a partir de um clone novo (Fase 6).
 
 ### 2026-12-03 — Fase 3: controlador completo
 

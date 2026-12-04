@@ -2,8 +2,8 @@
 Ingestão e consulta de alertas, e o cadastro inicial, contra um PostgreSQL de verdade (integração; pulados sem
 TESTE_DATABASE_URL).
 
-Cadastro do schema de teste (servidor/cadastro_inicial.py): quarto101 com dois residentes (pulseiras a1b2c3 e
-b2c3d4) e quarto102 com um (pulseira d4e5f6).
+Cadastro do schema de teste (servidor/cadastro_inicial.py), na ILPI butanta: quarto101 com dois residentes
+(pulseiras a1b2c3 e b2c3d4) e quarto102 com um (pulseira d4e5f6).
 """
 
 import uuid
@@ -34,10 +34,11 @@ def ids_idosos(conninfo_teste):
 
 def test_cadastro_inicial_e_idempotente(conninfo_teste):
     with psycopg.connect(conninfo_teste) as con:
-        assert popular(con) == {"ilpi": 0, "quarto": 0, "sensor": 0, "idoso": 0, "pulseira": 0}
+        assert popular(con) == {"ilpi": 0, "quarto": 0, "sensor": 0, "idoso": 0, "pulseira": 0, "cuidador": 0}
         contagem = {tabela: con.execute(f"SELECT count(*) FROM {tabela}").fetchone()[0]
-                    for tabela in ("ilpi", "quarto", "sensor", "idoso", "pulseira", "historico_quarto")}
-    assert contagem == {"ilpi": 1, "quarto": 2, "sensor": 8, "idoso": 3, "pulseira": 3, "historico_quarto": 3}
+                    for tabela in ("ilpi", "quarto", "sensor", "idoso", "pulseira", "historico_quarto", "cuidador")}
+    assert contagem == {"ilpi": 2, "quarto": 4, "sensor": 16, "idoso": 6, "pulseira": 6, "historico_quarto": 6,
+                        "cuidador": 6}
 
 
 def test_alerta_novo_201(enviar, ids_idosos):
