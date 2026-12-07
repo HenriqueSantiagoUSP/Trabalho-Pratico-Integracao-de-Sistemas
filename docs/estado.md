@@ -15,6 +15,9 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Testes com o Postman (2026-12-07):** a coleção de `postman/` (75 requisições, 218 asserções tiradas do contrato)
+passa contra o Compose, com `python testar_postman.py`.
+
 **Fase 7 preparada (2026-12-04):** o repositório está no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas). O relatório tem o link e a equipe em
 ordem alfabética. O PDF tem o nome padrão (`relatorio/Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), e os três ZIPs estão prontos em `entrega/`. Um clone
 do GitHub, com o `.env` do ZIP, sobe, passa na demonstração, na conferência e nos 189 testes.
@@ -76,6 +79,29 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 | 7 | Entrega (GitHub, PDF, ZIPs) | pronto; falta o envio dos ZIPs por cada integrante | clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py`, 189 testes (diário de 2026-12-04) |
 
 ## Diário
+
+### 2026-12-07 — Testes da API com o Postman
+
+- **Objetivo:** testar a API também com o Postman (o Postman CLI está instalado na máquina de desenvolvimento) e
+  deixar a coleção no repositório.
+- **Feito:**
+  - `postman/ilpi.postman_collection.json`: 75 requisições em 7 pastas (saúde e autenticação; cadastro; ingestão com
+    a chave do controlador; consultas com a de consulta; resolução e transferência; limites; limpeza), com 218
+    asserções tiradas de [`api.md`](api.md). Uma asserção comum confere, em toda resposta, o JSON e o formato
+    `{"erro": ...}` dos erros;
+  - `postman/ilpi.postman_environment.json`, com as chaves em branco;
+  - `testar_postman.py` na raiz: lê as chaves do `.env` e roda com `--no-report-events`;
+  - README, [`desenvolvimento.md`](desenvolvimento.md), [`api.md`](api.md) e [`decisoes.md`](decisoes.md)
+    atualizados. O relatório não muda.
+- **Verificado:**
+  - contra o Compose: 75 requisições e 218 asserções, nenhuma falha (código 0); uma pasta só (`-i`), com o ambiente
+    do arquivo (`-e`): 27 de 27;
+  - erro plantado (a chave de administração no lugar da do controlador): falham exatamente as 3 asserções de 403 do
+    controlador, com código 1;
+  - nenhuma sobra no banco depois das rodadas; as chaves não aparecem na saída do CLI;
+  - o `conferir.py` acusou uma leitura do quarto102 faltando no PostgreSQL. Era a que o erro plantado da Fase 6
+    (2026-12-04) apagou e que não tinha sido reposta. Ela voltou a pendente no SQLite, o controlador a reenviou pelo
+    HTTPie (201) e a conferência voltou a "tudo confere".
 
 ### 2026-12-04 — Pasta `aulas/` fora do GitHub
 

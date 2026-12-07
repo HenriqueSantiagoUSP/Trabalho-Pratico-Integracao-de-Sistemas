@@ -64,6 +64,8 @@ PostgreSQL roda em contêiner.
 - **API na 5000 do host:** a 8080 usada no slide estava ocupada na máquina de desenvolvimento.
 - Portas publicadas só em `127.0.0.1`: nada fica exposto na rede local.
 - **HTTPie no host:** `uv run http …` (grupo `dev`). No contêiner do controlador ele vem do `requirements.txt`.
+- **Postman CLI** (opcional, só para `testar_postman.py`): [instalação](https://learning.postman.com/docs/postman-cli/postman-cli-installation/). Não precisa de login
+  para rodar a coleção do repositório.
 
 ## Python com uv
 
@@ -94,6 +96,7 @@ uv export --only-group controlador --no-hashes --no-emit-project -o controlador/
 |---|---|---|
 | `tests/` | DDLs de `sql/` (o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real) e as conferências de segurança do repositório (SQL só com parâmetros, `.env-example`, portas, `.env` fora do git) | `uv run pytest` |
 | `api/tests/`, `controlador/tests/` | testes de cada aplicação (a partir da Fase 2) | `uv run pytest` |
+| `postman/` | coleção do Postman: o contrato de [`api.md`](api.md) contra a API no ar (Compose), de fora, como um cliente; cria uma ILPI própria e a apaga no fim | `python testar_postman.py` (Postman CLI) |
 
 Os testes de integração (PostgreSQL) só rodam com a variável `TESTE_DATABASE_URL`. Eles criam um schema próprio e o
 apagam no fim, sem tocar no resto do banco. Para rodá-los sem o Compose, suba um PostgreSQL descartável na 5433
@@ -108,14 +111,21 @@ docker stop pg-teste        # o --rm apaga o contêiner
 Espere alguns segundos entre o `docker run` e o `pytest` (o PostgreSQL inicializa duas vezes na primeira subida).
 
 Para conferir que um teste pega o defeito que diz pegar, **plante o erro** numa cópia (por exemplo, troque
-`DOUBLE PRECISION` por `REAL` no DDL), veja o teste falhar e restaure o arquivo.
+`DOUBLE PRECISION` por `REAL` no DDL), veja o teste falhar e restaure o arquivo. Erro plantado em dados (uma
+leitura apagada no PostgreSQL, por exemplo) também se desfaz no fim: senão a próxima conferência acusa a sobra.
+
+**Coleção do Postman:** a fonte é `postman/ilpi.postman_collection.json` (formato v2.1). Para mudá-la, edite no
+aplicativo do Postman e exporte por cima do arquivo, ou edite o JSON. As asserções saem de [`api.md`](api.md),
+não do código. Ao exportar o ambiente, deixe as chaves em branco. O `testar_postman.py` passa
+`--no-report-events`, para a execução não sair da máquina.
 
 ## Docker Compose
 
 **Scripts auxiliares da raiz** (Python 3.10+, só a biblioteca padrão): `python subir.py` (cria o `.env` com valores
 aleatórios se ele faltar, sobe tudo com `--wait`; `--do-zero` apaga os volumes antes), `python demonstrar.py` (roteiro
 da API com o HTTPie de dentro do contêiner `controlador-101`, com o código esperado de cada passo) e
-`python conferir.py` (compara o SQLite de cada controlador com o PostgreSQL, item por item).
+`python conferir.py` (compara o SQLite de cada controlador com o PostgreSQL, item por item). Fora do Compose,
+`python testar_postman.py` roda a coleção do Postman contra a API no ar ([Testes](#testes)).
 
 **Primeira vez:** crie o `.env` a partir do `.env-example` e preencha os quatro obrigatórios: `API_KEY`,
 `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`. Recomendado também: `API_KEY_CONTROLADOR` e `API_KEY_CONSULTA`

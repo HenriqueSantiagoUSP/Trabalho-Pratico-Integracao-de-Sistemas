@@ -90,7 +90,8 @@ Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Ke
 | GET | `/relatorios/temperatura` | por quarto: média, mínima, máxima e última temperatura | consulta | *testado* |
 
 *testado* = testes automáticos (`api/tests/`) e ponta a ponta no Compose (leituras na Fase 2, alertas na Fase 3, o
-resto na Fase 4, 2026-12-04).
+resto na Fase 4, 2026-12-04). Desde 2026-12-07, também pela coleção do Postman (`postman/`, `testar_postman.py`),
+contra a API no ar.
 
 ## Saúde
 

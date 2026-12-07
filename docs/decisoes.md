@@ -10,6 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-07 | testes com o Postman | coleção do Postman com as asserções do contrato, rodada pelo Postman CLI contra a API no ar |
 | 2026-12-04 | Fase 6 | scripts auxiliares em Python, README final com exemplos verificados, relatório em LaTeX (4 páginas) com o MER gerado dos DDLs, reprodução limpa a partir de um clone |
 | 2026-12-04 | Fase 5 | chaves por papel com 403, matriz de testes gerada das rotas, conferências de segurança automáticas, limite de corpo |
 | 2026-12-04 | Fase 4 | API completa: CRUD do cadastro, consultas, transferência, resolução de alertas por cuidador, relatórios; cadastro inicial com a segunda ILPI e cuidadores |
@@ -235,3 +236,15 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 | MER do relatório em TikZ, gerado dos DDLs (`relatorio/gerar_mer.py`), na notação da aula 4.2 | o MER do Mermaid, com 9 tabelas, ficaria com texto de uns 4 pt na página; o TikZ usa a fonte do documento e não diverge do esquema. O Mermaid continua em `banco.md` para o GitHub |
 | A figura da arquitetura é exportada pelo navegador (`relatorio/exportar_figura.py`), com rótulos em texto SVG | não há Node na máquina para o exportador oficial do Mermaid; rótulos em HTML fariam o navegador bloquear a conversão para PNG |
 | O relatório tem o link e a equipe em macros no topo (`\repositorio`, `\equipe`) | o repositório no GitHub e a ordem dos NUSPs ainda não estão definidos |
+
+## Testes com o Postman (2026-12-07)
+
+| Decisão | Por quê |
+|---|---|
+| Coleção do Postman (formato v2.1) em `postman/`, além do pytest e do HTTPie | testa a API no ar, de fora, como um cliente qualquer; o grupo pode importá-la no aplicativo e explorar as rotas. O HTTPie continua sendo o que o controlador usa (exigência do enunciado) |
+| Asserções tiradas de [`api.md`](api.md), não do código | um teste que repete a implementação aprova o defeito dela |
+| A coleção cria uma ILPI própria (`site` = `pm_<tempo>`) e a apaga no fim | roda contra o banco da demonstração sem depender de ids nem deixar sobras |
+| Os testes de 403 mandam corpo vazio | se a matriz de papéis quebrar, o teste falha sem gravar nada. No erro plantado (chave de administração no lugar da do controlador), um POST com corpo válido chegou a criar uma ILPI |
+| `testar_postman.py` lê as chaves do `.env` e passa `--no-report-events` | as chaves não ficam em arquivo nem na saída; a execução não sai da máquina |
+| O ambiente versionado (`postman/ilpi.postman_environment.json`) tem as chaves em branco | o mesmo princípio do `.env-example` |
+| Sem teste novo no pytest | o relatório entregue cita a contagem do pytest (189); a coleção é uma verificação à parte, de ponta a ponta |

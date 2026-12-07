@@ -1,0 +1,2571 @@
+{
+  "info": {
+    "name": "API de monitoramento de idosos em ILPI",
+    "description": "Testes da API pelo contrato de docs/api.md: chaves e papéis, cadastro, ingestão, consultas, relatórios e limites. Cria uma ILPI própria (site pm_<tempo>), faz tudo nela e a apaga no fim, sem tocar no cadastro inicial. Variáveis (ambiente postman/ilpi.postman_environment.json): base_url, chave_admin, chave_controlador, chave_consulta. Pela linha de comando: python testar_postman.py, que lê as chaves do .env.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.response.code >= 400) {",
+          "  pm.test(\"erro no formato {\\\"erro\\\": \\\"...\\\"}\", () =>",
+          "    pm.expect(pm.response.json()).to.have.property(\"erro\").that.is.a(\"string\"));",
+          "}",
+          "if (pm.response.code !== 204) {",
+          "  pm.test(\"resposta em JSON\", () =>",
+          "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+          "} else {",
+          "  pm.test(\"204 sem corpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Saúde e autenticação",
+      "item": [
+        {
+          "name": "GET /saude sem chave",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/saude"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"situacao ok\", () => pm.expect(pm.response.json()).to.eql({situacao: \"ok\"}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET / sem chave → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"erro: chave de API ausente ou inválida\", () => pm.expect(pm.response.json().erro).to.include(\"chave de API ausente ou inv\\u00e1lida\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET / com chave desconhecida → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "chave-que-nao-existe-0000000000"
+              }
+            ],
+            "url": "{{base_url}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET / com a chave sem o último caractere → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_cortada}}"
+              }
+            ],
+            "url": "{{base_url}}/"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"chave_cortada\", pm.environment.get(\"chave_admin\").slice(0, -1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /nao-existe sem chave → 401, não 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/nao-existe"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET / (administração)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"lista as rotas, com /leituras e /alertas\", () => {",
+                  "  const rotas = pm.response.json().rotas.map(r => r.rota);",
+                  "  pm.expect(rotas).to.include.members([\"/leituras\", \"/alertas\", \"/saude\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET / (consulta pode GET)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /nao-existe (administração) → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/nao-existe"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /ilpis → 405",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 405\", () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Cadastro (administração)",
+      "item": [
+        {
+          "name": "POST /ilpis",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"ILPI Postman\", \"site\": \"{{site}}\", \"endereco\": \"Rua de Teste, 1\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sufixo = Date.now().toString(36);",
+                  "pm.collectionVariables.set(\"site\", \"pm_\" + sufixo);",
+                  "const reservados = [\"a1b2c3\", \"b2c3d4\", \"d4e5f6\", \"c3d4e5\", \"e5f6a7\", \"f6a7b8\"];",
+                  "let mac;",
+                  "do { mac = Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, \"0\"); } while (reservados.includes(mac));",
+                  "pm.collectionVariables.set(\"mac\", mac);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location aponta para /ilpis/<id>\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/ilpis\\/[^/]+$/));",
+                  "",
+                  "const ilpi = pm.response.json();",
+                  "pm.test(\"devolve o recurso criado\", () => pm.expect(ilpi.site).to.eql(pm.collectionVariables.get(\"site\")));",
+                  "pm.collectionVariables.set(\"id_ilpi\", ilpi.id_ilpi);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /ilpis com site repetido → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"Outra\", \"site\": \"{{site}}\", \"endereco\": \"Rua B, 2\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /ilpis com site inválido → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"Outra\", \"site\": \"Com Acento é\", \"endereco\": \"Rua B, 2\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /ilpis sem campo obrigatório → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"Outra\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /ilpis com corpo que não é objeto JSON → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "[1, 2, 3]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /ilpis/<id>",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/ilpis/{{id_ilpi}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"é a ILPI criada\", () => pm.expect(pm.response.json().site).to.eql(pm.collectionVariables.get(\"site\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /ilpis/<id>",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis/{{id_ilpi}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"ILPI Postman (renomeada)\", \"site\": \"{{site}}\", \"endereco\": \"Rua de Teste, 1\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"nome trocado\", () => pm.expect(pm.response.json().nome).to.eql(\"ILPI Postman (renomeada)\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /quartos (A, capacidade 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quartos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_ilpi\": {{id_ilpi}}, \"codigo\": \"quarto901\", \"capacidade\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location aponta para /quartos/<id>\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/quartos\\/[^/]+$/));",
+                  "pm.collectionVariables.set(\"id_quarto_a\", pm.response.json().id_quarto);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /quartos (B, capacidade 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quartos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_ilpi\": {{id_ilpi}}, \"codigo\": \"quarto902\", \"capacidade\": 2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"id_quarto_b\", pm.response.json().id_quarto);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /quartos com ILPI inexistente → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/quartos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_ilpi\": 999999999, \"codigo\": \"quarto903\", \"capacidade\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /quartos?id_ilpi=<id>",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/quartos?id_ilpi={{id_ilpi}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"os dois quartos da ILPI\", () =>",
+                  "  pm.expect(pm.response.json().map(q => q.codigo).sort()).to.eql([\"quarto901\", \"quarto902\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /sensores (temperatura no quarto A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sensores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_quarto\": {{id_quarto_a}}, \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"modelo\": \"LM35DZ\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"id_sensor_temp\", pm.response.json().id_sensor);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /sensores (porta do banheiro no quarto A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sensores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_quarto\": {{id_quarto_a}}, \"tipo\": \"porta\", \"lugar\": \"banheiro\", \"modelo\": \"MC-38\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"id_sensor_porta\", pm.response.json().id_sensor);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /cuidadores",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/cuidadores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_ilpi\": {{id_ilpi}}, \"nome\": \"Cuidadora Postman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"id_cuidador\", pm.response.json().id_cuidador);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /idosos (no quarto A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/idosos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"Idosa Postman\", \"data_nascimento\": \"1940-05-17\", \"id_quarto\": {{id_quarto_a}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location aponta para /idosos/<id>\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/idosos\\/[^/]+$/));",
+                  "",
+                  "const idoso = pm.response.json();",
+                  "pm.test(\"está no quarto A\", () => pm.expect(idoso.id_quarto).to.eql(pm.collectionVariables.get(\"id_quarto_a\")));",
+                  "pm.collectionVariables.set(\"id_idoso\", idoso.id_idoso);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /idosos no quarto A, já cheio → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/idosos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"Sem Vaga\", \"data_nascimento\": \"1945-01-01\", \"id_quarto\": {{id_quarto_a}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /idosos/<id> trocando o quarto → 409",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/idosos/{{id_idoso}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"Idosa Postman\", \"data_nascimento\": \"1940-05-17\", \"id_quarto\": {{id_quarto_b}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /idosos com data inválida → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/idosos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"Data Ruim\", \"data_nascimento\": \"17/05/1940\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /pulseiras (da idosa)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pulseiras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_pulseira\": \"{{mac}}\", \"id_idoso\": {{id_idoso}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location aponta para /pulseiras/<id>\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/pulseiras\\/[^/]+$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /pulseiras com MAC repetido → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/pulseiras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_pulseira\": \"{{mac}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /ilpis/<id>/idosos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/ilpis/{{id_ilpi}}/idosos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const lista = pm.response.json();",
+                  "pm.test(\"a idosa, com quarto e pulseira\", () => {",
+                  "  pm.expect(lista).to.have.lengthOf(1);",
+                  "  pm.expect(lista[0].quarto).to.eql(\"quarto901\");",
+                  "  pm.expect(lista[0].id_pulseira).to.eql(pm.collectionVariables.get(\"mac\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Ingestão (chave do controlador)",
+      "item": [
+        {
+          "name": "POST /leituras (temperatura)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_temp}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{instante}}\", \"valor\": 23.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "",
+                  "pm.collectionVariables.set(\"origem_temp\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.collectionVariables.set(\"instante\", agora(60000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location aponta para /leituras/<id>\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/leituras\\/[^/]+$/));",
+                  "",
+                  "const l = pm.response.json();",
+                  "pm.test(\"gravada como enviada\", () => {",
+                  "  pm.expect(l.valor).to.eql(23.5);",
+                  "  pm.expect(l.estado).to.be.null;",
+                  "  pm.expect(l.id_sensor).to.eql(pm.collectionVariables.get(\"id_sensor_temp\"));",
+                  "  pm.expect(l.ocorrido_em).to.eql(pm.collectionVariables.get(\"instante\"));",
+                  "  pm.expect(l.recebido_em).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/);",
+                  "});",
+                  "pm.collectionVariables.set(\"id_leitura\", l.id_leitura);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras reenviada → 200, sem duplicar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_temp}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{instante}}\", \"valor\": 23.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"a mesma leitura\", () =>",
+                  "  pm.expect(pm.response.json().id_leitura).to.eql(pm.collectionVariables.get(\"id_leitura\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras (porta aberta)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_porta}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"porta\", \"lugar\": \"banheiro\", \"ocorrido_em\": \"{{instante}}\", \"estado\": \"aberta\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"origem_porta\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"estado aberta\", () => pm.expect(pm.response.json().estado).to.eql(\"aberta\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras temperatura com estado → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{instante}}\", \"estado\": \"aberta\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras com valor fora da faixa → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{instante}}\", \"valor\": 200}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras com instante sem fuso → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"2026-12-07T10:00:00\", \"valor\": 22}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras de sensor não cadastrado → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"presenca\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{instante}}\", \"estado\": \"detectada\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /alertas (queda, pela pulseira)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_alerta}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"queda\", \"inicio\": \"{{inicio}}\", \"id_pulseira\": \"{{mac}}\", \"detalhe\": \"teste do Postman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "",
+                  "pm.collectionVariables.set(\"origem_alerta\", pm.collectionVariables.get(\"mac\") + \"-1\");",
+                  "pm.collectionVariables.set(\"inicio\", agora(30000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location aponta para /alertas/<id>\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/alertas\\/[^/]+$/));",
+                  "",
+                  "const a = pm.response.json();",
+                  "pm.test(\"ativo, com a idosa dona da pulseira\", () => {",
+                  "  pm.expect(a.estado).to.eql(\"ativo\");",
+                  "  pm.expect(a.fim).to.be.null;",
+                  "  pm.expect(a.id_idoso).to.eql(pm.collectionVariables.get(\"id_idoso\"));",
+                  "});",
+                  "pm.collectionVariables.set(\"id_alerta\", a.id_alerta);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /alertas reenviado → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_alerta}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"queda\", \"inicio\": \"{{inicio}}\", \"id_pulseira\": \"{{mac}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"o mesmo alerta\", () =>",
+                  "  pm.expect(pm.response.json().id_alerta).to.eql(pm.collectionVariables.get(\"id_alerta\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /alertas com tipo fora da lista → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"x-2\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"incendio\", \"inicio\": \"{{inicio}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /alertas encerrado sem fim → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"x-3\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"queda\", \"inicio\": \"{{inicio}}\", \"estado\": \"resolvido\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /leituras com a chave do controlador → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              }
+            ],
+            "url": "{{base_url}}/leituras"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"erro: a chave de controlador não permite esta operação\", () => pm.expect(pm.response.json().erro).to.include(\"a chave de controlador n\\u00e3o permite esta opera\\u00e7\\u00e3o\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /ilpis com a chave do controlador → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Consultas (chave de consulta)",
+      "item": [
+        {
+          "name": "GET /leituras?id_quarto=<A>&tipo=temperatura",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/leituras?id_quarto={{id_quarto_a}}&tipo=temperatura"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const lista = pm.response.json();",
+                  "pm.test(\"só a leitura enviada (o reenvio não duplicou)\", () => {",
+                  "  pm.expect(lista).to.have.lengthOf(1);",
+                  "  pm.expect(lista[0].id_leitura).to.eql(pm.collectionVariables.get(\"id_leitura\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /leituras/<id>",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/leituras/{{id_leitura}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /leituras/<id inexistente> → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/leituras/999999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /quartos/<A>/leituras",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/quartos/{{id_quarto_a}}/leituras"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"as duas leituras do quarto\", () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /alertas?id_quarto=<A>&estado=ativo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/alertas?id_quarto={{id_quarto_a}}&estado=ativo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"o alerta ativo\", () =>",
+                  "  pm.expect(pm.response.json().map(a => a.id_alerta)).to.eql([pm.collectionVariables.get(\"id_alerta\")]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /alertas/<id>/ocupantes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta}}/ocupantes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"a idosa estava no quarto\", () =>",
+                  "  pm.expect(pm.response.json().map(o => o.id_idoso)).to.include(pm.collectionVariables.get(\"id_idoso\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /relatorios/alertas-ativos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/relatorios/alertas-ativos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const meu = pm.response.json().find(a => a.id_alerta === pm.collectionVariables.get(\"id_alerta\"));",
+                  "pm.test(\"o alerta aparece, com quarto e idoso\", () => {",
+                  "  pm.expect(meu).to.exist;",
+                  "  pm.expect(meu.quarto).to.eql(\"quarto901\");",
+                  "  pm.expect(meu.idoso).to.eql(\"Idosa Postman\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /relatorios/temperatura",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/relatorios/temperatura"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const q = pm.response.json().find(r => r.site === pm.collectionVariables.get(\"site\") && r.quarto === \"quarto901\");",
+                  "pm.test(\"média, mínima, máxima e última do quarto\", () => {",
+                  "  pm.expect(q).to.exist;",
+                  "  pm.expect(q.leituras).to.eql(1);",
+                  "  pm.expect([q.media, q.minima, q.maxima, q.ultima]).to.eql([23.5, 23.5, 23.5, 23.5]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /ilpis com a chave de consulta → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"erro: a chave de consulta não permite esta operação\", () => pm.expect(pm.response.json().erro).to.include(\"a chave de consulta n\\u00e3o permite esta opera\\u00e7\\u00e3o\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras com a chave de consulta → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Resolução e transferência (administração)",
+      "item": [
+        {
+          "name": "POST /alertas/<id>/resolucao",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta}}/resolucao",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_cuidador\": {{id_cuidador}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const a = pm.response.json();",
+                  "pm.test(\"resolvido pela cuidadora\", () => {",
+                  "  pm.expect(a.estado).to.eql(\"resolvido\");",
+                  "  pm.expect(a.id_cuidador).to.eql(pm.collectionVariables.get(\"id_cuidador\"));",
+                  "  pm.expect(a.fim).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"fim\", a.fim);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /alertas/<id>/resolucao de novo → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta}}/resolucao",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_cuidador\": {{id_cuidador}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /alertas/<id inexistente>/resolucao → 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas/999999999/resolucao",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_cuidador\": {{id_cuidador}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hub informa o mesmo encerramento → 200, nada muda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_alerta}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"queda\", \"inicio\": \"{{inicio}}\", \"estado\": \"resolvido\", \"fim\": \"{{fim}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"continua com a cuidadora\", () =>",
+                  "  pm.expect(pm.response.json().id_cuidador).to.eql(pm.collectionVariables.get(\"id_cuidador\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hub informa outro encerramento (cancelado) → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_alerta}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"queda\", \"inicio\": \"{{inicio}}\", \"estado\": \"cancelado\", \"fim\": \"{{fim}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"erro: alerta já encerrado\", () => pm.expect(pm.response.json().erro).to.include(\"alerta j\\u00e1 encerrado\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /relatorios/atendimentos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/relatorios/atendimentos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const c = pm.response.json().find(r => r.id_cuidador === pm.collectionVariables.get(\"id_cuidador\"));",
+                  "pm.test(\"um alerta resolvido pela cuidadora\", () => {",
+                  "  pm.expect(c).to.exist;",
+                  "  pm.expect(c.alertas).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /idosos/<id>/transferencia para o quarto B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/idosos/{{id_idoso}}/transferencia",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_quarto\": {{id_quarto_b}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"agora no quarto B\", () =>",
+                  "  pm.expect(pm.response.json().id_quarto).to.eql(pm.collectionVariables.get(\"id_quarto_b\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transferência para o mesmo quarto → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/idosos/{{id_idoso}}/transferencia",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_quarto\": {{id_quarto_b}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /idosos/<id>/historico",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/idosos/{{id_idoso}}/historico"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const h = pm.response.json();",
+                  "pm.test(\"duas estadias, a aberta (quarto B) primeiro\", () => {",
+                  "  pm.expect(h).to.have.lengthOf(2);",
+                  "  pm.expect(h[0].id_quarto).to.eql(pm.collectionVariables.get(\"id_quarto_b\"));",
+                  "  pm.expect(h[0].data_saida).to.be.null;",
+                  "  pm.expect(h[1].id_quarto).to.eql(pm.collectionVariables.get(\"id_quarto_a\"));",
+                  "  pm.expect(h[1].data_saida).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Limites",
+      "item": [
+        {
+          "name": "POST /ilpis com corpo de 70 KiB → 413",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ilpis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"{{grande}}\", \"site\": \"grande\", \"endereco\": \"Rua C, 3\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"grande\", \"x\".repeat(70 * 1024));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 413\", () => pm.response.to.have.status(413));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Limpeza (administração)",
+      "item": [
+        {
+          "name": "DELETE /quartos/<B> ocupado → 409",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/quartos/{{id_quarto_b}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /alertas/<id>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /alertas/<id> de novo → 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /pulseiras/<mac>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/pulseiras/{{mac}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /idosos/<id>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/idosos/{{id_idoso}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /cuidadores/<id>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/cuidadores/{{id_cuidador}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /sensores/<temperatura>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/sensores/{{id_sensor_temp}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /sensores/<porta>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/sensores/{{id_sensor_porta}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /quartos/<A>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/quartos/{{id_quarto_a}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /quartos/<B>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/quartos/{{id_quarto_b}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /ilpis/<id>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/ilpis/{{id_ilpi}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /ilpis/<id> depois de apagar → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/ilpis/{{id_ilpi}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": []
+}

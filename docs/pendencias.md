@@ -37,6 +37,10 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Concluído
 
+- [x] **2026-12-07 — Testes da API com o Postman.**
+  - Coleção em `postman/` (75 requisições, 218 asserções do contrato), ambiente com as chaves em branco e
+    `testar_postman.py` na raiz.
+  - Verificado: tudo passando contra o Compose; erro plantado pego (3 falhas de 403); sem sobras no banco.
 - [x] **2026-12-04 — Pasta `aulas/` fora do GitHub.**
   - O índice dos slides deixou de ser versionado (a pasta inteira está no `.gitignore`); `desenvolvimento.md` e
     `roadmap.md` citam as aulas sem link.

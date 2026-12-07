@@ -54,6 +54,7 @@ pacote). Da raiz do repositório:
 python subir.py            # cria o .env se faltar, constrói as imagens, sobe tudo e espera a API ficar saudável
 python demonstrar.py       # demonstração da API com o HTTPie (veja abaixo)
 python conferir.py         # confere que tudo o que os controladores guardaram no SQLite chegou ao PostgreSQL
+python testar_postman.py   # testes da API com o Postman CLI (opcional; veja Testes)
 docker compose down        # para tudo (os dados ficam nos volumes)
 ```
 
@@ -141,6 +142,8 @@ Todas as rotas, campos e códigos estão em [`docs/api.md`](docs/api.md).
 ├── subir.py             script auxiliar: sobe o sistema
 ├── demonstrar.py        script auxiliar: demonstração com o HTTPie
 ├── conferir.py          script auxiliar: SQLite de cada controlador × PostgreSQL
+├── testar_postman.py    script auxiliar: roda a coleção do Postman contra a API
+├── postman/             coleção e ambiente do Postman (testes da API pelo contrato)
 └── pyproject.toml       dependências de desenvolvimento (uv); uv.lock fixa as versões
 ```
 
@@ -154,6 +157,23 @@ uv run pytest                    # no PC: lógica, validação, chave de API, SQ
 Os testes de integração (rotas da API e DDL do PostgreSQL) rodam com um PostgreSQL acessível em
 `TESTE_DATABASE_URL`, por exemplo o do Compose; eles criam e apagam um schema próprio. Como rodar: 
 [`docs/desenvolvimento.md`](docs/desenvolvimento.md#testes).
+
+### Postman
+
+A coleção de [`postman/`](postman/) testa a API no ar como um cliente qualquer, com as asserções tiradas de
+[`docs/api.md`](docs/api.md): 75 requisições e 218 asserções sobre chaves e papéis (401 e 403), cadastro, ingestão
+com reenvio, consultas, relatórios, resolução de alertas, transferência e o limite de 64 KiB. Ela cria uma ILPI
+própria, faz tudo nela e a apaga no fim, sem tocar no cadastro inicial. Com o sistema no ar e o
+[Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-installation/) instalado:
+
+```
+python testar_postman.py                                     # a coleção inteira
+python testar_postman.py -i "03 Ingestão (chave do controlador)"   # só uma pasta
+```
+
+O script lê as chaves do `.env` e roda só na máquina: nada vai para a nuvem do Postman. No aplicativo do Postman,
+importe `postman/ilpi.postman_collection.json` e `postman/ilpi.postman_environment.json` e preencha as três chaves
+no ambiente. O ambiente versionado fica com as chaves em branco, como o `.env-example`.
 
 ## Documentação
 
