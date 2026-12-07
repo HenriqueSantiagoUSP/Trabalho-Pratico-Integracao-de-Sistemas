@@ -81,6 +81,21 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-07 — Pendências: o que a integração com o projeto integrativo mostrou
+
+- **Objetivo:** registrar aqui as melhorias que apareceram ao ligar este banco à central do projeto integrativo,
+  para fazê-las depois da entrega.
+- **Feito:**
+  - `pendencias.md`: em Futuro, as melhorias do modelo (`detalhe` em `JSONB`, estado "reconhecido" e auditoria,
+    dia local no histórico, estado do hub e da pulseira, retenção das leituras), da API (filtro `id_origem`), da
+    segurança, do controlador (expurgo da fila) e do MER do relatório (a seta `pulseira` → `idoso` sobre
+    `alerta`);
+  - uma divergência na documentação: em `docs/api.md`, a resolução de alerta aparece com o papel "consulta", mas
+    a matriz de `autenticacao.py` só deixa a consulta fazer `GET` (a resolução pede a chave de administração);
+  - em Concluído, a integração com a central do projeto, feita no repositório de lá; o item "levar este esquema
+    para a central" saiu de Futuro.
+- **Verificado:** só documentação; nenhum código, teste, PDF ou ZIP mudou.
+
 ### 2026-12-07 — Relatório: verificação com o Postman
 
 - **Objetivo:** levar os testes com o Postman para a seção Verificação do relatório.

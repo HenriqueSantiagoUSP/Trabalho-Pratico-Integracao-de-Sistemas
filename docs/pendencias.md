@@ -34,10 +34,42 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Futuro (sem data)
 
-- Envio em lote; chave por dispositivo com revogação; painel de leitura.
-- Levar este esquema para a central do projeto integrativo ("banco relacional da central", pendência de lá).
+Levantado em 2026-12-07, ao ligar este banco à central do projeto integrativo (ver Concluído). Nada disso bloqueia
+a integração; fica para depois da entrega.
+
+- **Modelo:**
+  - `alerta.detalhe` em `JSONB` (hoje `TEXT`): o hub do projeto manda um objeto (`a2`, `prob`…), e em `JSONB` a
+    P(queda) seria consultável direto, sem conversão;
+  - o estado "reconhecido" do alerta (o cuidador viu e está a caminho) e uma tabela com cada mudança de estado
+    (auditoria). Hoje "resolvido" mistura "a condição acabou" (o hub resolveu) e "um cuidador atendeu", que só se
+    distinguem pelo `id_cuidador`;
+  - "ocupantes do alerta" e o histórico de quarto pelo dia em hora local, e não em UTC: entre 21h e 24h em São
+    Paulo, o dia UTC já é o seguinte;
+  - o estado do hub e da pulseira (online/offline, bateria, rssi, atividade), que no projeto fica só no InfluxDB;
+  - retenção ou expurgo das leituras.
+- **API:** filtro `id_origem` em `GET /alertas`: é o identificador que liga o alerta do banco ao do hub e ao da
+  notificação.
+- **Documentação:** na visão geral das rotas de `docs/api.md`, `POST /alertas/<id>/resolucao` aparece com
+  "consulta" na coluna "Quem usa". A matriz de `api/servidor/autenticacao.py` só deixa a chave de consulta fazer
+  `GET`: a resolução com ela dá 403 (conferido no ensaio do projeto). O papel certo ali é administração.
+- **Segurança:** chave por dispositivo, com revogação; TLS se a API sair da máquina.
+- **Controlador:** a fila de envio do SQLite guarda as linhas já enviadas para sempre; um expurgo das antigas evita
+  o arquivo crescer sem fim.
+- **Relatório:** no MER do PostgreSQL (`relatorio/gerar_mer.py`), a seta `pulseira` → `idoso` passa por cima da
+  tabela `alerta`. Um caminho próprio em `CAMINHOS_POSTGRES` resolve, por exemplo
+  `("pulseira", "idoso"): "(pulseira.east) -- ++(0.9,0) |- ([yshift=6pt]idoso.west)"`, que contorna `alerta` pela
+  direita e entra em `idoso` pela esquerda.
+- Envio em lote; painel de leitura.
 
 ## Concluído
+
+- [x] **2026-12-07 — Este banco na central do projeto integrativo** (feito no repositório do projeto, que usa este
+  como submódulo, sem mudança aqui). Uma ponte assina os alertas e os estados dos sensores no MQTT e os entrega à
+  API com o controlador deste repositório, com o MQTT no lugar da simulação; um painel do Grafana lê o PostgreSQL
+  com um papel só de leitura; o cuidador resolve os alertas pela API.
+  - Verificado no projeto, com o simulador do hub: os alertas no PostgreSQL ~2 s depois de publicados, sem perda
+    com a API ou a ponte paradas, e o atendimento pela API.
+  - As melhorias que a integração mostrou estão em Futuro.
 
 - [x] **2026-12-07 — Relatório com a verificação pelo Postman.** Item novo na seção Verificação; PDF e ZIPs
   refeitos.
