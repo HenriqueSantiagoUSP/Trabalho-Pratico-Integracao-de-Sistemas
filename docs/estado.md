@@ -16,7 +16,8 @@ Níveis de verificação usados abaixo:
 ## Etapa atual
 
 **Testes com o Postman (2026-12-07):** a coleção de `postman/` (75 requisições, 218 asserções tiradas do contrato)
-passa contra o Compose, com `python testar_postman.py`.
+passa contra o Compose, com `python testar_postman.py`. O relatório cita a coleção na seção Verificação; o PDF e os
+três ZIPs foram refeitos.
 
 **Fase 7 preparada (2026-12-04):** o repositório está no GitHub (https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas). O relatório tem o link e a equipe em
 ordem alfabética. O PDF tem o nome padrão (`relatorio/Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), e os três ZIPs estão prontos em `entrega/`. Um clone
@@ -79,6 +80,19 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 | 7 | Entrega (GitHub, PDF, ZIPs) | pronto; falta o envio dos ZIPs por cada integrante | clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py`, 189 testes (diário de 2026-12-04) |
 
 ## Diário
+
+### 2026-12-07 — Relatório: verificação com o Postman
+
+- **Objetivo:** levar os testes com o Postman para a seção Verificação do relatório.
+- **Feito:**
+  - `relatorio.tex`: um item novo na Verificação (coleção, o que ela cobre, o erro plantado) e o Postman entre as
+    ferramentas de desenvolvimento;
+  - PDF compilado e copiado para o nome padrão; os três ZIPs de `entrega/` refeitos com o `.env` de antes e o PDF
+    novo.
+- **Verificado:**
+  - 4 páginas, nenhuma linha estourando a margem; o link do repositório continua na primeira página;
+  - o PDF de cada ZIP é idêntico ao do repositório, e o `.env` dos ZIPs é o mesmo de antes;
+  - nenhum caminho local nem menção indevida no texto ou nos metadados do PDF.
 
 ### 2026-12-07 — Testes da API com o Postman
 

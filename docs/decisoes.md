@@ -248,3 +248,4 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 | `testar_postman.py` lê as chaves do `.env` e passa `--no-report-events` | as chaves não ficam em arquivo nem na saída; a execução não sai da máquina |
 | O ambiente versionado (`postman/ilpi.postman_environment.json`) tem as chaves em branco | o mesmo princípio do `.env-example` |
 | Sem teste novo no pytest | o relatório entregue cita a contagem do pytest (189); a coleção é uma verificação à parte, de ponta a ponta |
+| A coleção entra na seção Verificação do relatório (PDF e ZIPs refeitos em 2026-12-07) | mostra um teste do contrato feito de fora da aplicação; o relatório continua com 4 páginas |

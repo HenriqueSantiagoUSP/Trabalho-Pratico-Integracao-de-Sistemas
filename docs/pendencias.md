@@ -20,6 +20,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
   (fora do git): `Dimitri_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`, `Henrique_Santiago.zip`.
   - Antes, conferir o nome completo de cada um (o enunciado pede `Nome_Completo_Do_Aluno.zip`) e renomear, se
     preciso.
+  - Os ZIPs foram refeitos em 2026-12-07 (relatório com o Postman): quem já tiver entregue um ZIP anterior precisa
+    reenviar, para os três terem o mesmo PDF.
   - Cada ZIP tem o `.env` e o mesmo PDF (`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), que não pode ser alterado depois de um integrante entregar.
 
 ## Revisão do grupo
@@ -37,6 +39,9 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Concluído
 
+- [x] **2026-12-07 — Relatório com a verificação pelo Postman.** Item novo na seção Verificação; PDF e ZIPs
+  refeitos.
+  - Verificado: 4 páginas; PDF idêntico nos três ZIPs; `.env` dos ZIPs inalterado.
 - [x] **2026-12-07 — Testes da API com o Postman.**
   - Coleção em `postman/` (75 requisições, 218 asserções do contrato), ambiente com as chaves em branco e
     `testar_postman.py` na raiz.

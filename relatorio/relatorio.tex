@@ -57,7 +57,7 @@ orquestrados pelo Docker Compose:
 \end{itemize}
 
 Tecnologias: Python~3.12, Flask~3.1, gunicorn, PostgreSQL~17, SQLite, HTTPie~3.2, Faker, Docker Compose; no
-desenvolvimento, uv, pytest e ruff. Para reproduzir, basta Docker e Python: \cod{python subir.py} cria o \cod{.env}
+desenvolvimento, uv, pytest, ruff e Postman. Para reproduzir, basta Docker e Python: \cod{python subir.py} cria o \cod{.env}
 (se faltar), sobe tudo e espera a API ficar saudável; \cod{python demonstrar.py} percorre a API com o HTTPie e
 \cod{python conferir.py} compara o SQLite de cada controlador com o PostgreSQL.
 
@@ -191,6 +191,11 @@ aplicação, então uma rota nova não escapa da verificação.
 \begin{itemize}
   \item 189 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso); a matriz de chaves em todas
     as rotas; injeção de SQL; e, contra um PostgreSQL real, os DDLs, o cadastro, as consultas e os relatórios.
+  \item Coleção do Postman (\cod{postman/}, rodada pelo Postman CLI com \cod{python testar\_postman.py}): 75
+    requisições e 218 asserções tiradas do contrato, contra a API no ar, como um cliente externo: chaves e papéis
+    (401 e 403), cadastro, ingestão com reenvio, consultas, relatórios, resolução de alertas, transferência e o
+    limite de corpo (413). Ela cria uma ILPI própria e a apaga no fim. Com um erro plantado (a chave de
+    administração no lugar da do controlador), falharam exatamente os testes de 403.
   \item Ponta a ponta no Compose: com a API parada por 40~s e religada, o SQLite de cada controlador e o PostgreSQL
     foram comparados item por item (\cod{conferir.py}). Nenhuma leitura ou alerta se perdeu ou duplicou.
   \item Conferências de segurança automáticas: SQL só com parâmetros (análise do código), \cod{.env} fora do git,
