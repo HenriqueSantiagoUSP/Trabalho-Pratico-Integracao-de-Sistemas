@@ -20,8 +20,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
   (fora do git): `Dimitri_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`, `Henrique_Santiago.zip`.
   - Antes, conferir o nome completo de cada um (o enunciado pede `Nome_Completo_Do_Aluno.zip`) e renomear, se
     preciso.
-  - Os ZIPs foram refeitos em 2026-12-07 (relatório com o Postman): quem já tiver entregue um ZIP anterior precisa
-    reenviar, para os três terem o mesmo PDF.
+  - Os ZIPs foram refeitos em 2026-12-07 (relatório com o Postman) e em 2026-12-08 (seta do MER): quem já tiver
+    entregue um ZIP anterior precisa reenviar, para os três terem o mesmo PDF.
   - Cada ZIP tem o `.env` e o mesmo PDF (`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), que não pode ser alterado depois de um integrante entregar.
 
 ## Revisão do grupo
@@ -42,27 +42,31 @@ a integração; fica para depois da entrega.
     P(queda) seria consultável direto, sem conversão;
   - o estado "reconhecido" do alerta (o cuidador viu e está a caminho) e uma tabela com cada mudança de estado
     (auditoria). Hoje "resolvido" mistura "a condição acabou" (o hub resolveu) e "um cuidador atendeu", que só se
-    distinguem pelo `id_cuidador`;
+    distinguem pelo `id_cuidador`. Efeito já hoje: se o hub encerra o alerta antes, o atendimento do cuidador
+    (`POST /alertas/<id>/resolucao`) recebe 409 e não entra no relatório de atendimentos;
   - "ocupantes do alerta" e o histórico de quarto pelo dia em hora local, e não em UTC: entre 21h e 24h em São
     Paulo, o dia UTC já é o seguinte;
   - o estado do hub e da pulseira (online/offline, bateria, rssi, atividade), que no projeto fica só no InfluxDB;
   - retenção ou expurgo das leituras.
 - **API:** filtro `id_origem` em `GET /alertas`: é o identificador que liga o alerta do banco ao do hub e ao da
-  notificação.
-- **Documentação:** na visão geral das rotas de `docs/api.md`, `POST /alertas/<id>/resolucao` aparece com
-  "consulta" na coluna "Quem usa". A matriz de `api/servidor/autenticacao.py` só deixa a chave de consulta fazer
-  `GET`: a resolução com ela dá 403 (conferido no ensaio do projeto). O papel certo ali é administração.
+  notificação. Ele é único só dentro do quarto, então o filtro pode devolver mais de um alerta (combinar com
+  `id_quarto`).
 - **Segurança:** chave por dispositivo, com revogação; TLS se a API sair da máquina.
 - **Controlador:** a fila de envio do SQLite guarda as linhas já enviadas para sempre; um expurgo das antigas evita
-  o arquivo crescer sem fim.
-- **Relatório:** no MER do PostgreSQL (`relatorio/gerar_mer.py`), a seta `pulseira` → `idoso` passa por cima da
-  tabela `alerta`. Um caminho próprio em `CAMINHOS_POSTGRES` resolve, por exemplo
-  `("pulseira", "idoso"): "(pulseira.east) -- ++(0.9,0) |- ([yshift=6pt]idoso.west)"`, que contorna `alerta` pela
-  direita e entra em `idoso` pela esquerda.
+  o arquivo crescer sem fim. O `conferir.py` compara cada linha enviada com o PostgreSQL: o expurgo vem junto com
+  uma mudança nele (por exemplo, conferir só o que ainda está no SQLite).
 - Envio em lote; painel de leitura.
 
 ## Concluído
 
+- [x] **2026-12-08 — Duas correções levantadas na integração com o projeto integrativo.**
+  - `docs/api.md`: na visão geral das rotas, `POST /alertas/<id>/resolucao` passou de "consulta" para
+    "administração", como na matriz de `autenticacao.py` (a consulta só faz `GET`) e na tabela do relatório.
+  - MER do relatório: a seta `pulseira` → `idoso` passava pelo canto da tabela `alerta`; um caminho próprio em
+    `relatorio/gerar_mer.py` a faz contornar `alerta` pela direita e entrar em `idoso` na altura de `id_idoso`.
+    PDF e ZIPs refeitos.
+  - Verificado: a página do MER conferida na imagem; 4 páginas, nenhuma linha estourando a margem; PDF idêntico nos
+    três ZIPs, com o `.env` de antes.
 - [x] **2026-12-07 — Este banco na central do projeto integrativo** (feito no repositório do projeto, sem mudança
   aqui). O projeto guarda só a parte que roda deste repositório, copiada do commit `ab4fcf2`: a API (sem os
   testes), os dois DDL e a fila de envio do controlador (`banco_local.py` e `envio.py`, com as classes `Leitura` e

@@ -23,6 +23,8 @@ LAYOUT_POSTGRES = {
 CAMINHOS_POSTGRES = {
     # historico_quarto -> quarto contorna idoso pela direita e chega embaixo, longe da seta que vem de sensor
     ("historico_quarto", "quarto"): "(historico_quarto.east) -- ++(0.45,0) |- ([yshift=5pt]quarto.south east)",
+    # pulseira -> idoso contorna alerta pela direita e entra em idoso pela esquerda, na altura de id_idoso
+    ("pulseira", "idoso"): "(pulseira.east) -- ++(0.9,0) |- ([yshift=6pt]idoso.west)",
 }
 LAYOUT_SQLITE = {"hub": (1.9, 0.0), "sensor": (6.0, 0.0), "leitura": (10.6, 0.0), "alerta": (15.0, 0.0)}
 

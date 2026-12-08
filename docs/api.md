@@ -76,7 +76,7 @@ Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Ke
 | POST | `/alertas` | **ingestão**: cria ou atualiza um alerta do hub (idempotente) | controlador | *testado* |
 | GET | `/alertas/<id>` | um alerta | consulta | *testado* |
 | GET | `/alertas` | lista de alertas, com filtros | consulta | *testado* |
-| POST | `/alertas/<id>/resolucao` | um cuidador encerra o alerta | consulta | *testado* |
+| POST | `/alertas/<id>/resolucao` | um cuidador encerra o alerta | administração | *testado* |
 | GET | `/alertas/<id>/ocupantes` | quem estava no quarto no dia do alerta | consulta | *testado* |
 | DELETE | `/alertas/<id>` | apaga um alerta | administração | *testado* |
 | GET, POST | `/ilpis`, `/quartos`, `/sensores`, `/idosos`, `/cuidadores`, `/pulseiras` | lista (com filtros) e cria | consulta / administração | *testado* |

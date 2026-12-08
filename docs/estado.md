@@ -81,6 +81,25 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-08 — Correções levantadas na integração com o projeto integrativo
+
+- **Objetivo:** avaliar as melhorias registradas em 2026-12-07 e corrigir antes da entrega as que são defeito do
+  trabalho atual. As outras continuam em Futuro, em [`pendencias.md`](pendencias.md).
+- **Feito:**
+  - `api.md`: a resolução de alerta passou para o papel de administração na visão geral das rotas (a chave de
+    consulta só faz `GET`; o relatório já dizia administração);
+  - `relatorio/gerar_mer.py`: caminho próprio para a seta `pulseira` → `idoso`, que passava pelo canto da tabela
+    `alerta`; MER gerado de novo, PDF compilado e copiado para o nome padrão, três ZIPs refeitos;
+  - Futuro: notas novas em três itens (o 409 do atendimento depois que o hub encerra o alerta; o `id_origem` único
+    só no quarto; o expurgo da fila junto com o `conferir.py`).
+- **Verificado:**
+  - o caminho foi testado antes numa cópia; na página final, a seta contorna `alerta` e entra em `idoso` na linha
+    `id_idoso`, e o resto do desenho não mudou;
+  - 4 páginas, nenhuma linha estourando a margem; o PDF de cada ZIP é idêntico ao do repositório, com o `.env` de
+    antes; nenhum caminho local nem menção indevida no PDF;
+  - as outras sugestões conferidas no código: nada apaga a fila do controlador; `GET /alertas` não filtra por
+    `id_origem`; ocupantes pelo dia UTC (`daos.py`); `detalhe` é objeto no protocolo do projeto e texto aqui.
+
 ### 2026-12-07 — Pendências: como o projeto integrativo usa este banco
 
 - **Objetivo:** corrigir o item da integração em Concluído. O projeto integrativo deixou de usar este repositório
