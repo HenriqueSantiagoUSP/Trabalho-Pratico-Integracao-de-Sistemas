@@ -103,6 +103,19 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   - `.env` com os quatro nomes novos do `.env-example` (em branco: valem os padrões); PDF copiado para o nome padrão
     e os três ZIPs refeitos;
   - docs: o que dizia "na branch" passou a dizer "na `main`".
+- **Verificado:**
+  - relatório: 5 páginas, nenhuma linha estourando a margem, cada página conferida na imagem; nenhum caminho local
+    nem menção indevida no PDF;
+  - testes: 238 com o PostgreSQL e 151 sem; ruff;
+  - reprodução limpa: clone novo da `main`, com o `.env` da entrega, num projeto Compose próprio: `subir.py --do-zero`
+    com o Python da máquina, os cinco contêineres saudáveis; `demonstrar.py` com 25 de 25 passos; `conferir.py`
+    "tudo confere"; `testar_postman.py` com 104 requisições e 306 asserções;
+  - API parada por 40 s e religada: os pendentes zeraram em ~10 s, e a conferência continuou "tudo confere" (nada
+    perdido nem duplicado);
+  - nenhum dos segredos do `.env` nos logs dos cinco contêineres nem nas saídas da demonstração e do Postman;
+  - os três ZIPs com o PDF novo (idêntico ao do repositório) e o `.env` com as 14 variáveis do `.env-example`;
+  - no meio da verificação, o Docker Desktop não subia: um socket antigo em
+    `%LOCALAPPDATA%\docker-secrets-engine` travava a partida; a pasta foi renomeada e o Docker voltou.
 
 ### 2026-12-08 — Branch `melhorias`
 
