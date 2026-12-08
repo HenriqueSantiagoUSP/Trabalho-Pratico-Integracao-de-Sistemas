@@ -63,10 +63,13 @@ a integração; fica para depois da entrega.
 
 ## Concluído
 
-- [x] **2026-12-07 — Este banco na central do projeto integrativo** (feito no repositório do projeto, que usa este
-  como submódulo, sem mudança aqui). Uma ponte assina os alertas e os estados dos sensores no MQTT e os entrega à
-  API com o controlador deste repositório, com o MQTT no lugar da simulação; um painel do Grafana lê o PostgreSQL
-  com um papel só de leitura; o cuidador resolve os alertas pela API.
+- [x] **2026-12-07 — Este banco na central do projeto integrativo** (feito no repositório do projeto, sem mudança
+  aqui). O projeto guarda só a parte que roda deste repositório, copiada do commit `ab4fcf2`: a API (sem os
+  testes), os dois DDL e a fila de envio do controlador (`banco_local.py` e `envio.py`, com as classes `Leitura` e
+  `Alerta` separadas do simulador). Uma mudança na API ou nos esquemas é feita aqui e depois copiada de novo para
+  lá. Uma ponte assina os alertas e os estados dos sensores no MQTT e os entrega à API com essa fila de envio, com
+  o MQTT no lugar da simulação; um painel do Grafana lê o PostgreSQL com um papel só de leitura; o cuidador resolve
+  os alertas pela API.
   - Verificado no projeto, com o simulador do hub: os alertas no PostgreSQL ~2 s depois de publicados, sem perda
     com a API ou a ponte paradas, e o atendimento pela API.
   - As melhorias que a integração mostrou estão em Futuro.

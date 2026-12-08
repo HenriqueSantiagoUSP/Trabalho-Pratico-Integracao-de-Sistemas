@@ -81,6 +81,15 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-07 — Pendências: como o projeto integrativo usa este banco
+
+- **Objetivo:** corrigir o item da integração em Concluído. O projeto integrativo deixou de usar este repositório
+  como submódulo: o grupo decidiu guardar lá só a parte que roda, sem o relatório, o enunciado, os docs e os testes
+  desta disciplina.
+- **Feito:** `pendencias.md`, Concluído: o que o projeto copia (a API sem os testes, os dois DDL e a fila de envio
+  do controlador), de qual commit (`ab4fcf2`) e que uma mudança aqui é copiada de novo para lá.
+- **Verificado:** só documentação; nenhum código, teste, PDF ou ZIP mudou.
+
 ### 2026-12-07 — Pendências: o que a integração com o projeto integrativo mostrou
 
 - **Objetivo:** registrar aqui as melhorias que apareceram ao ligar este banco à central do projeto integrativo,
