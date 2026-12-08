@@ -32,33 +32,48 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
   2. refazer os três ZIPs;
   3. fazer o push.
 
+## Branch `melhorias` (depois da entrega)
+
+As melhorias levantadas na integração com o projeto integrativo estão feitas e verificadas na branch `melhorias`
+(2026-12-08; ver Concluído). A `main`, o relatório e os ZIPs continuam como entregues.
+
+- [ ] **Depois da entrega (2026-12-09), decidir o merge da `melhorias` na `main`.** Antes do merge:
+  - recriar os volumes (`python subir.py --do-zero`): o esquema dos dois bancos mudou;
+  - o relatório entregue não muda (ele descreve a `main` de 2026-12-08); se o grupo quiser um relatório novo,
+    acrescentar posições para as tabelas novas em `relatorio/gerar_mer.py` (hoje ele desenha só as 9 de antes) e
+    exportar de novo a figura da arquitetura (`relatorio/exportar_figura.py`), que passa a ter o painel.
+- [ ] **Depois do merge, copiar de novo para o projeto integrativo** a parte que ele guarda deste repositório (a API
+  sem os testes, os dois DDL e a fila de envio do controlador), como diz o item da integração em Concluído. A ponte
+  do projeto passa a poder mandar o `detalhe` como objeto e o estado dos dispositivos (`POST /estados/…`).
+
 ## Futuro (sem data)
 
-Levantado em 2026-12-07, ao ligar este banco à central do projeto integrativo (ver Concluído). Nada disso bloqueia
-a integração; fica para depois da entrega.
-
-- **Modelo:**
-  - `alerta.detalhe` em `JSONB` (hoje `TEXT`): o hub do projeto manda um objeto (`a2`, `prob`…), e em `JSONB` a
-    P(queda) seria consultável direto, sem conversão;
-  - o estado "reconhecido" do alerta (o cuidador viu e está a caminho) e uma tabela com cada mudança de estado
-    (auditoria). Hoje "resolvido" mistura "a condição acabou" (o hub resolveu) e "um cuidador atendeu", que só se
-    distinguem pelo `id_cuidador`. Efeito já hoje: se o hub encerra o alerta antes, o atendimento do cuidador
-    (`POST /alertas/<id>/resolucao`) recebe 409 e não entra no relatório de atendimentos;
-  - "ocupantes do alerta" e o histórico de quarto pelo dia em hora local, e não em UTC: entre 21h e 24h em São
-    Paulo, o dia UTC já é o seguinte;
-  - o estado do hub e da pulseira (online/offline, bateria, rssi, atividade), que no projeto fica só no InfluxDB;
-  - retenção ou expurgo das leituras.
-- **API:** filtro `id_origem` em `GET /alertas`: é o identificador que liga o alerta do banco ao do hub e ao da
-  notificação. Ele é único só dentro do quarto, então o filtro pode devolver mais de um alerta (combinar com
-  `id_quarto`).
-- **Segurança:** chave por dispositivo, com revogação; TLS se a API sair da máquina.
-- **Controlador:** a fila de envio do SQLite guarda as linhas já enviadas para sempre; um expurgo das antigas evita
-  o arquivo crescer sem fim. O `conferir.py` compara cada linha enviada com o PostgreSQL: o expurgo vem junto com
-  uma mudança nele (por exemplo, conferir só o que ainda está no SQLite).
-- Envio em lote; painel de leitura.
+- Papel "cuidador" com login de pessoa (HTTP Basic ou JWT, aula 11.1), para o reconhecimento e o atendimento não
+  dependerem da chave de administração.
+- O fuso por ILPI (hoje um só, `FUSO_HORARIO`), se houver ILPIs em fusos diferentes.
+- Retenção agendada (hoje a API apaga as leituras antigas só na partida).
 
 ## Concluído
 
+- [x] **2026-12-08 — Branch `melhorias`: as melhorias levantadas na integração com o projeto integrativo.**
+  - Modelo: `alerta.detalhe` em `JSONB`; estado `reconhecido`, atendimento à parte (`atendido_em`) e auditoria
+    (`alerta_evento`); o dia do histórico e dos ocupantes no fuso da ILPI (`FUSO_HORARIO`); o último estado do hub e
+    da pulseira (`estado_hub`, `estado_pulseira`); retenção das leituras (`flask expurgar`).
+  - API: filtro `id_origem` em `GET /alertas`; `POST /alertas/<id>/reconhecimento`, `GET /alertas/<id>/eventos`;
+    `POST /estados/hub`, `/estados/pulseira`, `GET /estados`; `POST /leituras/lote`; chaves por dispositivo com
+    revogação (`/chaves`); esquema conferido na partida.
+  - Controlador: detalhe em objeto, no formato do protocolo do projeto; estado do hub e da pulseira na fila; envio
+    das leituras em lote; expurgo da fila (`RETENCAO_FILA_DIAS`), com a numeração dos alertas em `hub.seq_alertas`.
+  - Painel de leitura (contêiner `painel`, 127.0.0.1:5002) e TLS opcional (`docker-compose.tls.yml`,
+    `gerar_certificados.py`).
+  - Verificado:
+    - testes: 151 no PC; 238 com o PostgreSQL; erros plantados pegos (sem a trava do quarto da chave; 409 no
+      atendimento depois do hub);
+    - ponta a ponta, numa pilha com outro nome de projeto (`ilpi-melhorias`, sem tocar nos volumes da `main`): subida
+      do zero, demonstração com 25 de 25 passos, conferência SQLite × PostgreSQL, Postman com 104 requisições e
+      306 asserções;
+    - com TLS: controladores e painel por HTTPS, demonstração 25 de 25, Postman `--tls` 306 de 306; cliente sem a
+      autoridade local recusado.
 - [x] **2026-12-08 — Duas correções levantadas na integração com o projeto integrativo.**
   - `docs/api.md`: na visão geral das rotas, `POST /alertas/<id>/resolucao` passou de "consulta" para
     "administração", como na matriz de `autenticacao.py` (a consulta só faz `GET`) e na tabela do relatório.

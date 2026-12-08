@@ -10,6 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
+| 2026-12-08 | branch `melhorias` | as melhorias levantadas na integração com o projeto: detalhe em JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por dispositivo, expurgo da fila, painel, TLS opcional |
 | 2026-12-07 | testes com o Postman | coleção do Postman com as asserções do contrato, rodada pelo Postman CLI contra a API no ar |
 | 2026-12-04 | Fase 6 | scripts auxiliares em Python, README final com exemplos verificados, relatório em LaTeX (4 páginas) com o MER gerado dos DDLs, reprodução limpa a partir de um clone |
 | 2026-12-04 | Fase 5 | chaves por papel com 403, matriz de testes gerada das rotas, conferências de segurança automáticas, limite de corpo |
@@ -26,6 +27,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 | Base de código | reaproveitar a tarefa python sql (esquema, entidades, DAOs, API, gerador) | [Herdado da tarefa](#herdado-da-tarefa-python-sql) |
 | Prazo | entrega na quarta, 2026-12-09 | [`roadmap.md`](roadmap.md#calendário-até-a-entrega) |
 | Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; chave por papel com 403; chave natural do sensor; uma requisição por leitura; gunicorn; `flask popular`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
+| Melhorias depois da entrega | numa branch à parte (`melhorias`), sem mexer na `main`, no relatório nem nos ZIPs; o merge fica para depois da entrega | [Melhorias](#melhorias-branch-melhorias-2026-12-08) |
 | Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 9 tabelas e SQLite com 4 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
 | Python | 3.12 no host (uv) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | Dependências | uv no host (`pyproject.toml` + `uv.lock`); `requirements.txt` de cada aplicação gerado do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
@@ -249,3 +251,28 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 | O ambiente versionado (`postman/ilpi.postman_environment.json`) tem as chaves em branco | o mesmo princípio do `.env-example` |
 | Sem teste novo no pytest | o relatório entregue cita a contagem do pytest (189); a coleção é uma verificação à parte, de ponta a ponta |
 | A coleção entra na seção Verificação do relatório (PDF e ZIPs refeitos em 2026-12-07) | mostra um teste do contrato feito de fora da aplicação; o relatório continua com 4 páginas |
+
+## Melhorias (branch `melhorias`, 2026-12-08)
+
+Levantadas ao ligar este banco à central do projeto integrativo ([`pendencias.md`](pendencias.md)), feitas depois de
+a entrega estar pronta.
+
+| Decisão | Por quê |
+|---|---|
+| Tudo numa branch à parte; a `main`, o relatório e os ZIPs ficam como entregues | o relatório descreve o sistema entregue (MER gerado dos DDLs, 189 testes, rotas); mudar a `main` na véspera da entrega arriscaria quebrar o que foi conferido e deixaria o relatório desatualizado |
+| `alerta.detalhe` em `JSONB`, aceitando objeto ou texto | o hub do projeto manda um objeto (`{"a2", "prob"}` na queda); em `JSONB` a P(queda) é consultável direto. O texto continua aceito, para clientes antigos |
+| Estado `reconhecido` só pela API; o hub continua com ativo, resolvido e cancelado | é o protocolo do projeto: o hub não sabe de cuidador. Reenviar `ativo` de um alerta reconhecido não muda nada |
+| O atendimento à parte do estado (`atendido_em`, `id_cuidador`) | antes, "resolvido" misturava "a condição acabou" (hub) e "um cuidador atendeu"; se o hub encerrasse antes, a resolução do cuidador dava 409 e o atendimento sumia do relatório. Agora o cuidador registra o atendimento sem mudar o estado nem o fim do hub |
+| Auditoria numa tabela própria (`alerta_evento`), com origem hub ou cuidador | o alerta guarda só o estado atual; a sequência (aberto, reconhecido, resolvido, atendido) e quem fez cada passo ficam nos eventos, ordenados pelo instante em que aconteceram |
+| Reconhecimento e atendimento pela chave de administração, como a resolução | um papel "cuidador" pediria autenticação de pessoas (fora do escopo, aula 11.1 usa HTTP Basic para isso); fica anotado em Futuro |
+| O dia do histórico e dos ocupantes no fuso da ILPI (`FUSO_HORARIO`, padrão `America/Sao_Paulo`) | entre 21h e 24h em São Paulo, o dia UTC já é o seguinte: uma transferência às 22h ficava com a data de amanhã. Os instantes continuam em UTC. `tzdata` nas dependências, porque o Windows não tem a base de fusos |
+| Estado do hub e da pulseira: só o último, por `POST /estados/hub` e `/estados/pulseira` | é o que o painel e a central precisam; as séries ficam no InfluxDB do projeto. Um estado mais antigo que o gravado (reenvio fora de ordem) é ignorado |
+| Envio em lote das leituras (`POST /leituras/lote`), um savepoint por leitura | uma requisição por rodada em vez de dezenas; cada leitura tem o próprio resultado, e uma recusada não desfaz as outras. Lote recusado por inteiro (ex.: 413) vai uma por uma, para nenhuma leitura ser rejeitada pelo erro do lote |
+| Chave por dispositivo no banco, como SHA-256, com o prefixo `disp_` | a chave de alta entropia não precisa de sal; o banco só reconhece, não guarda. O prefixo evita ir ao banco por qualquer chave errada (e mantém os testes de 401 sem banco). A do controlador fica presa a um quarto: um hub vazado não envia dados de outros quartos |
+| Revogar sem apagar (`revogada_em`) | a lista continua mostrando que a chave existiu e quando deixou de valer |
+| Retenção das leituras pela API (`flask expurgar`, `RETENCAO_LEITURAS_DIAS`, 90 dias no Compose), na partida | o banco não cresce sem fim; rodar na partida dispensa um agendador. Vazia, não apaga nada |
+| Expurgo da fila do controlador uma vez por hora (`RETENCAO_FILA_DIAS`, 7 dias), com a numeração dos alertas em `hub.seq_alertas` | o SQLite guardava o enviado para sempre. Contar as linhas para numerar os alertas repetiria números já enviados depois do expurgo |
+| Esquema conferido na partida (API e controlador) | o initdb só roda com o volume vazio: num volume antigo, a API e o controlador param com uma mensagem clara (recriar o volume) em vez de falhar no meio |
+| Painel de leitura como quinto contêiner (Flask), cliente da API com a chave de consulta | é o "painel de leitura" para o qual o papel de consulta foi pensado; não fala com o banco (um banco por serviço). Sem login: publicado só em `127.0.0.1` |
+| TLS opcional, por um arquivo de Compose à parte e uma autoridade local | a API não sai da máquina; quando sair, o mesmo código fala HTTPS. O certificado é conferido pelos clientes (HTTPie `--verify`, painel, Postman `--ssl-extra-ca-certs`). Os certificados ficam em `certs/`, fora do git |
+| Pilha de teste da branch com outro nome de projeto (`COMPOSE_PROJECT_NAME=ilpi-melhorias`) | a verificação não tocou nos volumes da `main` |

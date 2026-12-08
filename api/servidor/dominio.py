@@ -19,4 +19,21 @@ TEMPERATURA_MAXIMA = 125.0
 
 TIPOS_ALERTA = ("queda", "ajuda", "saida_noturna", "banheiro_prolongado", "inatividade", "temperatura",
                 "pulseira_offline", "bateria_baixa")
-ESTADOS_ALERTA = ("ativo", "resolvido", "cancelado")
+# todos os estados de um alerta; "reconhecido" só a API marca (um cuidador viu e está a caminho)
+ESTADOS_ALERTA = ("ativo", "reconhecido", "resolvido", "cancelado")
+ESTADOS_DO_HUB = ("ativo", "resolvido", "cancelado")      # os que o hub informa (protocolo do projeto)
+ESTADOS_EM_ABERTO = ("ativo", "reconhecido")
+
+# estado do hub e da pulseira (protocolo do projeto: tópicos status e pulseira/<id>)
+ESTADOS_DISPOSITIVO = ("online", "offline")
+BATERIA_MAXIMA_MV = 5000
+RSSI_MINIMO, RSSI_MAXIMO = -127, 0
+
+# envio em lote: leituras por requisição, no máximo (o corpo também tem o limite de 64 KiB)
+MAXIMO_POR_LOTE = 200
+
+# chaves de API por dispositivo
+PAPEIS_DE_DISPOSITIVO = ("controlador", "consulta")
+PREFIXO_CHAVE_DISPOSITIVO = "disp_"   # distingue a chave de dispositivo das do .env sem consultar o banco
+
+FUSO_PADRAO = "America/Sao_Paulo"     # o dia do histórico e dos ocupantes é o da ILPI (FUSO_HORARIO)

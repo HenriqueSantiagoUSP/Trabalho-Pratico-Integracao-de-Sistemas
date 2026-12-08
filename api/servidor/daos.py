@@ -259,13 +259,19 @@ class LeituraDAO:
             """
         ).fetchall()
 
+    def expurgar(self, dias: int) -> int:
+        """Retenção: apaga as leituras ocorridas há mais de `dias` dias e devolve quantas saíram."""
+        return self.con.execute("DELETE FROM leitura WHERE ocorrido_em < now() - make_interval(days => %s)",
+                                (dias,)).rowcount
+
 
 # ----------------------------------------------------------------------------------------------------- alertas
 
 class AlertaDAO:
     _SELECT = """
         SELECT a.id_alerta, a.id_origem, i.site, q.codigo AS quarto, a.id_quarto, a.tipo, a.estado, a.inicio, a.fim,
-               a.detalhe, a.id_idoso, a.id_pulseira, a.id_cuidador, a.recebido_em, a.atualizado_em
+               a.detalhe, a.id_idoso, a.id_pulseira, a.id_cuidador, a.reconhecido_em, a.atendido_em, a.recebido_em,
+               a.atualizado_em
           FROM alerta a
           JOIN quarto q USING (id_quarto)
           JOIN ilpi i USING (id_ilpi)
@@ -278,17 +284,18 @@ class AlertaDAO:
         return self.con.execute(self._SELECT + " WHERE a.id_alerta = %s", (id_alerta,)).fetchone()
 
     def listar(self, estado: str | None = None, id_quarto: int | None = None, tipo: str | None = None,
-               limite: int = 100) -> list[dict]:
+               id_origem: str | None = None, limite: int = 100) -> list[dict]:
         """Os mais novos primeiro; cada filtro None é ignorado."""
         return self.con.execute(
             self._SELECT + """
              WHERE (%(estado)s::text IS NULL OR a.estado = %(estado)s)
                AND (%(id_quarto)s::int IS NULL OR a.id_quarto = %(id_quarto)s)
                AND (%(tipo)s::text IS NULL OR a.tipo = %(tipo)s)
+               AND (%(id_origem)s::text IS NULL OR a.id_origem = %(id_origem)s)
              ORDER BY a.inicio DESC, a.id_alerta DESC
              LIMIT %(limite)s
             """,
-            {"estado": estado, "id_quarto": id_quarto, "tipo": tipo, "limite": limite},
+            {"estado": estado, "id_quarto": id_quarto, "tipo": tipo, "id_origem": id_origem, "limite": limite},
         ).fetchall()
 
     def travar(self, id_alerta: int) -> dict | None:
@@ -336,60 +343,216 @@ class AlertaDAO:
         ).fetchone()
         return linha["id_alerta"] if linha else None
 
-    def encerrar(self, id_alerta: int, estado: str, fim, detalhe: str | None, id_cuidador: int | None = None) -> None:
-        """ativo → resolvido ou cancelado. O detalhe novo, se vier, substitui o antigo."""
+    def encerrar(self, id_alerta: int, estado: str, fim, detalhe=None) -> None:
+        """O hub encerrou o alerta (resolvido ou cancelado). O detalhe novo, se vier, substitui o antigo."""
         self.con.execute(
-            "UPDATE alerta SET estado = %s, fim = %s, detalhe = COALESCE(%s, detalhe), "
-            "id_cuidador = COALESCE(%s, id_cuidador), atualizado_em = now() WHERE id_alerta = %s",
-            (estado, fim, detalhe, id_cuidador, id_alerta),
+            "UPDATE alerta SET estado = %s, fim = %s, detalhe = COALESCE(%s, detalhe), atualizado_em = now() "
+            "WHERE id_alerta = %s",
+            (estado, fim, detalhe, id_alerta),
         )
+
+    def reconhecer(self, id_alerta: int, id_cuidador: int, quando) -> None:
+        """Um cuidador viu o alerta e está a caminho: ativo → reconhecido."""
+        self.con.execute(
+            "UPDATE alerta SET estado = 'reconhecido', id_cuidador = %s, reconhecido_em = %s, atualizado_em = now() "
+            "WHERE id_alerta = %s",
+            (id_cuidador, quando, id_alerta),
+        )
+
+    def resolver_pelo_cuidador(self, id_alerta: int, id_cuidador: int, fim) -> None:
+        """Um cuidador encerra um alerta em aberto: o atendimento e o fim são o mesmo instante."""
+        self.con.execute(
+            "UPDATE alerta SET estado = 'resolvido', fim = %s, id_cuidador = %s, atendido_em = %s, "
+            "atualizado_em = now() WHERE id_alerta = %s",
+            (fim, id_cuidador, fim, id_alerta),
+        )
+
+    def registrar_atendimento(self, id_alerta: int, id_cuidador: int, quando) -> None:
+        """Um cuidador atendeu um alerta que o hub já encerrou: o estado e o fim continuam os do hub."""
+        self.con.execute(
+            "UPDATE alerta SET id_cuidador = %s, atendido_em = %s, atualizado_em = now() WHERE id_alerta = %s",
+            (id_cuidador, quando, id_alerta),
+        )
+
+    def registrar_evento(self, id_alerta: int, evento: str, origem: str, ocorrido_em,
+                         id_cuidador: int | None = None) -> None:
+        """Auditoria: uma linha em alerta_evento para cada mudança do alerta."""
+        self.con.execute(
+            "INSERT INTO alerta_evento (id_alerta, evento, origem, id_cuidador, ocorrido_em) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (id_alerta, evento, origem, id_cuidador, ocorrido_em),
+        )
+
+    def eventos(self, id_alerta: int) -> list[dict]:
+        """As mudanças do alerta, da mais antiga para a mais nova, com o nome do cuidador."""
+        return self.con.execute(
+            """
+            SELECT e.id_evento, e.evento, e.origem, e.id_cuidador, c.nome AS cuidador, e.ocorrido_em, e.registrado_em
+              FROM alerta_evento e
+              LEFT JOIN cuidador c USING (id_cuidador)
+             WHERE e.id_alerta = %s
+             ORDER BY e.ocorrido_em, e.id_evento
+            """,
+            (id_alerta,),
+        ).fetchall()
 
     def excluir(self, id_alerta: int) -> int:
         return self.con.execute("DELETE FROM alerta WHERE id_alerta = %s", (id_alerta,)).rowcount
 
-    def ocupantes(self, id_alerta: int) -> list[dict]:
-        """JOIN com o histórico: quem estava no quarto no dia (UTC) do início do alerta."""
+    def ocupantes(self, id_alerta: int, fuso: str) -> list[dict]:
+        """JOIN com o histórico: quem estava no quarto no dia (no fuso da ILPI) do início do alerta."""
         return self.con.execute(
             """
             SELECT i.id_idoso, i.nome, h.data_entrada, h.data_saida
               FROM alerta a
               JOIN historico_quarto h
                 ON h.id_quarto = a.id_quarto
-               AND h.data_entrada <= (a.inicio AT TIME ZONE 'UTC')::date
-               AND (h.data_saida IS NULL OR (a.inicio AT TIME ZONE 'UTC')::date < h.data_saida)
+               AND h.data_entrada <= (a.inicio AT TIME ZONE %(fuso)s)::date
+               AND (h.data_saida IS NULL OR (a.inicio AT TIME ZONE %(fuso)s)::date < h.data_saida)
               JOIN idoso i ON i.id_idoso = h.id_idoso
-             WHERE a.id_alerta = %s
+             WHERE a.id_alerta = %(id_alerta)s
              ORDER BY i.nome
             """,
-            (id_alerta,),
+            {"id_alerta": id_alerta, "fuso": fuso},
         ).fetchall()
 
     def ativos(self) -> list[dict]:
-        """JOIN: alertas abertos, com a ILPI, o quarto, o idoso e há quantos minutos estão abertos."""
+        """JOIN: alertas em aberto (ativos e reconhecidos), com a ILPI, o quarto, o idoso e o cuidador a caminho."""
         return self.con.execute(
             """
-            SELECT a.id_alerta, a.tipo, a.inicio, il.nome AS ilpi, q.codigo AS quarto, i.nome AS idoso,
-                   a.id_pulseira, a.detalhe, (extract(epoch FROM now() - a.inicio) / 60)::int AS minutos_aberto
+            SELECT a.id_alerta, a.tipo, a.estado, a.inicio, il.nome AS ilpi, q.codigo AS quarto, i.nome AS idoso,
+                   a.id_pulseira, a.detalhe, c.nome AS cuidador, a.reconhecido_em,
+                   (extract(epoch FROM now() - a.inicio) / 60)::int AS minutos_aberto
               FROM alerta a
               JOIN quarto q USING (id_quarto)
               JOIN ilpi il USING (id_ilpi)
               LEFT JOIN idoso i ON i.id_idoso = a.id_idoso
-             WHERE a.estado = 'ativo'
+              LEFT JOIN cuidador c ON c.id_cuidador = a.id_cuidador
+             WHERE a.estado IN ('ativo', 'reconhecido')
              ORDER BY a.inicio, a.id_alerta
             """
         ).fetchall()
 
     def atendimentos_por_cuidador(self) -> list[dict]:
-        """JOIN + GROUP BY: alertas resolvidos por cada cuidador e o tempo médio até a resolução, em minutos."""
+        """
+        JOIN + GROUP BY: alertas atendidos por cada cuidador e o tempo médio do início até o atendimento, em
+        minutos. Conta também os que o hub encerrou antes de o cuidador registrar o atendimento.
+        """
         return self.con.execute(
             """
             SELECT c.id_cuidador, c.nome AS cuidador, il.nome AS ilpi, count(*) AS alertas,
-                   round(avg(extract(epoch FROM a.fim - a.inicio) / 60), 1) AS minutos_em_media
+                   round(avg(extract(epoch FROM a.atendido_em - a.inicio) / 60), 1) AS minutos_em_media
               FROM alerta a
               JOIN cuidador c USING (id_cuidador)
               JOIN ilpi il ON il.id_ilpi = c.id_ilpi
-             WHERE a.estado = 'resolvido'
+             WHERE a.atendido_em IS NOT NULL
              GROUP BY c.id_cuidador, c.nome, il.nome
              ORDER BY alertas DESC, c.nome
             """
         ).fetchall()
+
+
+# --------------------------------------------------------------------------------------- estado dos dispositivos
+
+class EstadoDAO:
+    """Último estado de cada hub e de cada pulseira. Um estado mais antigo que o gravado é ignorado."""
+
+    def __init__(self, con: Connection):
+        self.con = con
+
+    def gravar_hub(self, id_quarto: int, estado: str, fw: str | None, ocorrido_em: datetime) -> None:
+        self.con.execute(
+            """
+            INSERT INTO estado_hub (id_quarto, estado, fw, ocorrido_em) VALUES (%s, %s, %s, %s)
+            ON CONFLICT (id_quarto) DO UPDATE
+               SET estado = excluded.estado, fw = COALESCE(excluded.fw, estado_hub.fw),
+                   ocorrido_em = excluded.ocorrido_em, recebido_em = now()
+             WHERE excluded.ocorrido_em >= estado_hub.ocorrido_em
+            """,
+            (id_quarto, estado, fw, ocorrido_em),
+        )
+
+    def gravar_pulseira(self, id_pulseira: str, estado: str, bateria_mv: int | None, rssi: int | None,
+                        atividade: float | None, ocorrido_em: datetime) -> None:
+        """Offline não traz bateria, sinal nem atividade: ficam os últimos conhecidos."""
+        self.con.execute(
+            """
+            INSERT INTO estado_pulseira (id_pulseira, estado, bateria_mv, rssi, atividade, ocorrido_em)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ON CONFLICT (id_pulseira) DO UPDATE
+               SET estado = excluded.estado,
+                   bateria_mv = COALESCE(excluded.bateria_mv, estado_pulseira.bateria_mv),
+                   rssi = COALESCE(excluded.rssi, estado_pulseira.rssi),
+                   atividade = COALESCE(excluded.atividade, estado_pulseira.atividade),
+                   ocorrido_em = excluded.ocorrido_em, recebido_em = now()
+             WHERE excluded.ocorrido_em >= estado_pulseira.ocorrido_em
+            """,
+            (id_pulseira, estado, bateria_mv, rssi, atividade, ocorrido_em),
+        )
+
+    _HUBS = """
+        SELECT i.site, q.codigo AS quarto, e.id_quarto, e.estado, e.fw, e.ocorrido_em, e.recebido_em
+          FROM estado_hub e
+          JOIN quarto q USING (id_quarto)
+          JOIN ilpi i USING (id_ilpi)
+    """
+    _PULSEIRAS = """
+        SELECT e.id_pulseira, p.id_idoso, i.nome AS idoso, q.codigo AS quarto, e.estado, e.bateria_mv, e.rssi,
+               e.atividade, e.ocorrido_em, e.recebido_em
+          FROM estado_pulseira e
+          JOIN pulseira p USING (id_pulseira)
+          LEFT JOIN idoso i ON i.id_idoso = p.id_idoso
+          LEFT JOIN quarto q ON q.id_quarto = i.id_quarto
+    """
+
+    def hub(self, id_quarto: int) -> dict | None:
+        return self.con.execute(self._HUBS + " WHERE e.id_quarto = %s", (id_quarto,)).fetchone()
+
+    def pulseira(self, id_pulseira: str) -> dict | None:
+        return self.con.execute(self._PULSEIRAS + " WHERE e.id_pulseira = %s", (id_pulseira,)).fetchone()
+
+    def hubs(self) -> list[dict]:
+        return self.con.execute(self._HUBS + " ORDER BY i.site, q.codigo").fetchall()
+
+    def pulseiras(self) -> list[dict]:
+        return self.con.execute(self._PULSEIRAS + " ORDER BY e.id_pulseira").fetchall()
+
+
+# ------------------------------------------------------------------------------------- chaves por dispositivo
+
+class ChaveDAO:
+    """Chaves de API por dispositivo: o banco guarda o SHA-256 (hash) e o começo da chave (prefixo), nunca a chave."""
+
+    _SELECT = """
+        SELECT c.id_chave, c.nome, c.papel, c.id_quarto, q.codigo AS quarto, c.prefixo, c.criada_em, c.revogada_em
+          FROM chave_api c
+          LEFT JOIN quarto q USING (id_quarto)
+    """
+
+    def __init__(self, con: Connection):
+        self.con = con
+
+    def inserir(self, nome: str, papel: str, id_quarto: int | None, resumo: str, prefixo: str) -> int:
+        return self.con.execute(
+            "INSERT INTO chave_api (nome, papel, id_quarto, hash, prefixo) VALUES (%s, %s, %s, %s, %s) "
+            "RETURNING id_chave",
+            (nome, papel, id_quarto, resumo, prefixo),
+        ).fetchone()["id_chave"]
+
+    def buscar(self, id_chave: int) -> dict | None:
+        return self.con.execute(self._SELECT + " WHERE c.id_chave = %s", (id_chave,)).fetchone()
+
+    def listar(self) -> list[dict]:
+        return self.con.execute(self._SELECT + " ORDER BY c.id_chave").fetchall()
+
+    def revogar(self, id_chave: int) -> int:
+        """Revoga (a linha fica, para a auditoria); revogar de novo não muda a data. 0: a chave não existe."""
+        return self.con.execute(
+            "UPDATE chave_api SET revogada_em = COALESCE(revogada_em, now()) WHERE id_chave = %s", (id_chave,)
+        ).rowcount
+
+    def valida(self, resumo: str) -> dict | None:
+        """A chave com esse SHA-256, se não estiver revogada: id, papel e quarto."""
+        return self.con.execute(
+            "SELECT id_chave, papel, id_quarto FROM chave_api WHERE hash = %s AND revogada_em IS NULL", (resumo,)
+        ).fetchone()

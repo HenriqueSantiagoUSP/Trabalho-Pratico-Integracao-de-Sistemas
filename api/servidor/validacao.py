@@ -9,8 +9,10 @@ em ISO 8601 com fuso (docs/api.md) e os campos de número, UUID e lista de opç�
 import re
 import uuid
 from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 
-from flask import request
+from flask import current_app, request
+from psycopg.types.json import Jsonb
 
 _NOMES_TIPO = {str: "um texto", int: "um número inteiro"}
 
@@ -200,5 +202,41 @@ def limite_da_query(padrao: int, maximo: int = 1000) -> int:
 
 
 def hoje() -> date:
-    """A data de hoje em UTC (as datas do histórico são do calendário UTC, como os instantes)."""
-    return datetime.now(UTC).date()
+    """
+    A data de hoje no fuso da ILPI (FUSO_HORARIO, padrão America/Sao_Paulo): é o dia que o cuidador vê no
+    calendário. Os instantes continuam em UTC; só as datas do histórico de quarto seguem o dia local.
+    """
+    return datetime.now(ZoneInfo(current_app.config["FUSO_HORARIO"])).date()
+
+
+# --- acrescentados na branch melhorias ------------------------------------------------------------------------------
+
+def campo_detalhe(dados: dict, nome: str = "detalhe") -> Jsonb | None:
+    """
+    Detalhe do alerta, gravado como JSONB: um objeto JSON (o formato do protocolo do projeto, ex.:
+    {"a2": 7.88, "prob": 0.97}) ou, por compatibilidade, um texto. Ausente ou null: None.
+    """
+    valor = dados.get(nome)
+    if valor is None:
+        return None
+    if not isinstance(valor, (dict, str)):
+        raise ErroRequisicao(400, f"o campo {nome} deve ser um objeto JSON (ou um texto)")
+    return Jsonb(valor)
+
+
+def campo_inteiro_na_faixa(dados: dict, nome: str, minimo: int, maximo: int, obrigatorio: bool = False) -> int | None:
+    """Inteiro entre `minimo` e `maximo` (inclusive)."""
+    valor = campo(dados, nome, int, obrigatorio)
+    if valor is not None and not minimo <= valor <= maximo:
+        raise ErroRequisicao(400, f"o campo {nome} deve estar entre {minimo} e {maximo}")
+    return valor
+
+
+def campo_lista(dados: dict, nome: str, maximo: int) -> list:
+    """Lista JSON não vazia com até `maximo` itens."""
+    valor = dados.get(nome)
+    if not isinstance(valor, list) or not valor:
+        raise ErroRequisicao(400, f"o campo {nome} deve ser uma lista não vazia")
+    if len(valor) > maximo:
+        raise ErroRequisicao(400, f"o campo {nome} aceita no máximo {maximo} itens")
+    return valor

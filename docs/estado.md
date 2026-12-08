@@ -15,6 +15,11 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Branch `melhorias` (2026-12-08):** as melhorias levantadas na integração com o projeto integrativo estão feitas e
+verificadas numa branch à parte (detalhe em JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos
+dispositivos, retenção, lote, chaves por dispositivo, expurgo da fila, painel de leitura, TLS opcional). A `main`,
+o relatório e os ZIPs continuam como entregues; o merge fica para depois da entrega ([`pendencias.md`](pendencias.md)).
+
 **Testes com o Postman (2026-12-07):** a coleção de `postman/` (75 requisições, 218 asserções tiradas do contrato)
 passa contra o Compose, com `python testar_postman.py`. O relatório cita a coleção na seção Verificação; o PDF e os
 três ZIPs foram refeitos.
@@ -80,6 +85,37 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 | 7 | Entrega (GitHub, PDF, ZIPs) | pronto; falta o envio dos ZIPs por cada integrante | clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py`, 189 testes (diário de 2026-12-04) |
 
 ## Diário
+
+### 2026-12-08 — Branch `melhorias`
+
+- **Objetivo:** fazer as melhorias que ficaram em Futuro depois da integração com o projeto integrativo, sem mexer
+  na entrega: tudo na branch `melhorias`; a `main`, o relatório e os ZIPs ficam como entregues.
+- **Feito:**
+  - esquemas: no PostgreSQL, `detalhe` em `JSONB`, estado `reconhecido`, `reconhecido_em` e `atendido_em` no alerta,
+    e as tabelas `alerta_evento`, `estado_hub`, `estado_pulseira` e `chave_api`; no SQLite, `hub.seq_alertas`,
+    `detalhe` conferido como JSON e a fila `estado`;
+  - API: o fluxo do alerta com reconhecimento, atendimento depois do hub e eventos; filtro `id_origem`; estado dos
+    dispositivos; lote de leituras com savepoint por leitura; chaves por dispositivo (SHA-256, prefixo `disp_`, presas
+    ao quarto, revogáveis); o dia no fuso `FUSO_HORARIO` (com `tzdata`); `flask expurgar`; o esquema conferido na
+    partida; healthcheck por `verificar_saude.py`; TLS no gunicorn quando há certificado;
+  - controlador: detalhe em objeto (formato do protocolo do projeto), estado do hub e da pulseira (gerador próprio,
+    para não mudar a sequência da simulação), envio em lote, expurgo da fila uma vez por hora, `--verify` com TLS;
+  - painel de leitura (`painel/`, contêiner `painel`); `docker-compose.tls.yml` e `gerar_certificados.py`;
+  - scripts: `subir.py --tls`, `demonstrar.py` com 25 passos (e o TLS do contêiner), `conferir.py` contando o
+    expurgado e as ações de cuidador, `testar_postman.py --tls`; coleção do Postman com 104 requisições;
+  - testes novos (`api/tests/test_melhorias.py`, `painel/tests/`, e nos DDLs e no controlador) e docs.
+- **Verificado:**
+  - testes: 151 no PC; 238 contra um PostgreSQL descartável; ruff limpo;
+  - erros plantados pegos, cada um pelo teste certo: a trava do quarto desligada (`test_chave_de_dispositivo`) e o
+    409 de volta no atendimento depois do hub (`test_atendimento_depois_de_o_hub_encerrar`);
+  - ponta a ponta, numa pilha com outro nome de projeto (os volumes da `main` não foram tocados): subida do zero com
+    os cinco contêineres saudáveis; controladores mandando o estado dos dispositivos e as leituras em lote;
+    demonstração com 25 de 25 passos (a chave criada escondida, nenhuma chave do `.env` na saída); conferência
+    SQLite × PostgreSQL "tudo confere"; Postman com 104 requisições e 306 asserções;
+  - com TLS: controladores e painel por HTTPS; demonstração 25 de 25 com `--verify`; Postman `--tls` com 306 de 306;
+    um cliente sem a autoridade local recebe `CERTIFICATE_VERIFY_FAILED`;
+  - o painel conferido no navegador; ali apareceu um defeito, corrigido: o `pyfloat` do Faker não arredondava a
+    `prob` da queda (`0.8599992262582006`).
 
 ### 2026-12-08 — Correções levantadas na integração com o projeto integrativo
 

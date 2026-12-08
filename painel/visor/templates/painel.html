@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="{{ segundos }}">
+  <title>Painel das ILPIs</title>
+  <style>
+    :root { --texto: #1f2328; --suave: #59636e; --linha: #d1d9e0; --alerta: #b42318; --aviso: #9a6700; --ok: #1a7f37; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texto); margin: 0 auto;
+           max-width: 1100px; padding: 1.5rem; line-height: 1.4; }
+    h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+    h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+    p.nota { color: var(--suave); margin: 0; font-size: .9rem; }
+    table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+    th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--linha); vertical-align: top;
+             white-space: nowrap; }
+    td.detalhe { white-space: normal; }
+    .rolagem { overflow-x: auto; }
+    th { color: var(--suave); font-weight: 600; }
+    td.numero { text-align: right; font-variant-numeric: tabular-nums; }
+    .ativo { color: var(--alerta); font-weight: 600; }
+    .reconhecido { color: var(--aviso); font-weight: 600; }
+    .online { color: var(--ok); }
+    .offline { color: var(--alerta); font-weight: 600; }
+    .vazio { color: var(--suave); font-style: italic; }
+    .erro { border: 1px solid var(--alerta); color: var(--alerta); padding: .75rem 1rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Painel das ILPIs</h1>
+  <p class="nota">Atualiza a cada {{ segundos }} s. Horários em {{ fuso }}. Só leitura: a chave é a de consulta.</p>
+
+  {% if erro %}
+  <p class="erro">A API não respondeu: {{ erro }}</p>
+  {% else %}
+
+  <h2>Alertas em aberto ({{ ativos | length }})</h2>
+  {% if ativos %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Início</th><th>Estado</th><th>Tipo</th><th>ILPI</th><th>Quarto</th><th>Idoso</th>
+      <th>Cuidador a caminho</th><th>Detalhe</th><th class="numero">Aberto há</th></tr></thead>
+    <tbody>
+    {% for alerta in ativos %}
+      <tr>
+        <td>{{ alerta.inicio | hora }}</td>
+        <td class="{{ alerta.estado }}">{{ alerta.estado }}</td>
+        <td>{{ alerta.tipo }}</td>
+        <td>{{ alerta.ilpi }}</td>
+        <td>{{ alerta.quarto }}</td>
+        <td>{{ alerta.idoso or "—" }}</td>
+        <td>{{ alerta.cuidador or "—" }}</td>
+        <td class="detalhe">{{ alerta.detalhe | detalhe }}</td>
+        <td class="numero">{{ alerta.minutos_aberto }} min</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="vazio">Nenhum alerta em aberto.</p>
+  {% endif %}
+
+  <h2>Hubs</h2>
+  {% if estados.hubs %}
+  <div class="rolagem"><table>
+    <thead><tr><th>ILPI</th><th>Quarto</th><th>Estado</th><th>Firmware</th><th>Desde</th></tr></thead>
+    <tbody>
+    {% for hub in estados.hubs %}
+      <tr><td>{{ hub.site }}</td><td>{{ hub.quarto }}</td><td class="{{ hub.estado }}">{{ hub.estado }}</td>
+        <td>{{ hub.fw or "—" }}</td><td>{{ hub.ocorrido_em | hora }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="vazio">Nenhum hub informou o estado ainda.</p>
+  {% endif %}
+
+  <h2>Pulseiras</h2>
+  {% if estados.pulseiras %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Pulseira</th><th>Idoso</th><th>Quarto</th><th>Estado</th><th class="numero">Bateria</th>
+      <th class="numero">Sinal</th><th class="numero">Atividade</th><th>Último contato</th></tr></thead>
+    <tbody>
+    {% for pulseira in estados.pulseiras %}
+      <tr><td>{{ pulseira.id_pulseira }}</td><td>{{ pulseira.idoso or "—" }}</td><td>{{ pulseira.quarto or "—" }}</td>
+        <td class="{{ pulseira.estado }}">{{ pulseira.estado }}</td>
+        <td class="numero">{{ pulseira.bateria_mv ~ " mV" if pulseira.bateria_mv is not none else "—" }}</td>
+        <td class="numero">{{ pulseira.rssi ~ " dBm" if pulseira.rssi is not none else "—" }}</td>
+        <td class="numero">{{ pulseira.atividade if pulseira.atividade is not none else "—" }}</td>
+        <td>{{ pulseira.ocorrido_em | hora }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="vazio">Nenhuma pulseira informou o estado ainda.</p>
+  {% endif %}
+
+  <h2>Temperatura por quarto</h2>
+  {% if temperaturas %}
+  <div class="rolagem"><table>
+    <thead><tr><th>ILPI</th><th>Quarto</th><th class="numero">Última</th><th class="numero">Média</th>
+      <th class="numero">Mínima</th><th class="numero">Máxima</th><th class="numero">Leituras</th><th>Em</th></tr></thead>
+    <tbody>
+    {% for quarto in temperaturas %}
+      <tr><td>{{ quarto.site }}</td><td>{{ quarto.quarto }}</td><td class="numero">{{ quarto.ultima }} °C</td>
+        <td class="numero">{{ quarto.media }} °C</td><td class="numero">{{ quarto.minima }} °C</td>
+        <td class="numero">{{ quarto.maxima }} °C</td><td class="numero">{{ quarto.leituras }}</td>
+        <td>{{ quarto.ultima_em | hora }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="vazio">Nenhuma leitura de temperatura ainda.</p>
+  {% endif %}
+
+  <h2>Últimos alertas</h2>
+  {% if recentes %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Início</th><th>Fim</th><th>Estado</th><th>Tipo</th><th>Quarto</th><th>Atendido em</th></tr></thead>
+    <tbody>
+    {% for alerta in recentes %}
+      <tr><td>{{ alerta.inicio | hora }}</td><td>{{ alerta.fim | hora }}</td>
+        <td class="{{ alerta.estado }}">{{ alerta.estado }}</td><td>{{ alerta.tipo }}</td>
+        <td>{{ alerta.site }}/{{ alerta.quarto }}</td><td>{{ alerta.atendido_em | hora }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="vazio">Nenhum alerta ainda.</p>
+  {% endif %}
+
+  {% endif %}
+</body>
+</html>

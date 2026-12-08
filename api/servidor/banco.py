@@ -13,8 +13,9 @@ vêm como dicionários (dict_row).
 import os
 
 from flask import current_app
+from psycopg import Connection
 from psycopg.conninfo import make_conninfo
-from psycopg.rows import dict_row
+from psycopg.rows import dict_row, tuple_row
 from psycopg_pool import ConnectionPool
 
 ESPERA_CONEXAO = 5   # s: tempo máximo esperando uma conexão livre (ou o banco voltar) antes de responder 503
@@ -56,6 +57,21 @@ def criar_pool(conninfo: str) -> ConnectionPool:
         name="api",
         open=True,
     )
+
+
+def faltas_no_esquema(con: Connection) -> list[str]:
+    """
+    O que falta no banco para esta versão da API (vazio: tudo certo). Um volume criado com uma versão anterior de
+    sql/api_postgres.sql não ganha as mudanças nas tabelas que já existiam (o initdb só roda com o volume vazio).
+    """
+    cur = con.cursor(row_factory=tuple_row)
+    faltas = [f"tabela {tabela}" for tabela in ("alerta_evento", "estado_hub", "estado_pulseira", "chave_api")
+              if cur.execute("SELECT to_regclass(%s)", (tabela,)).fetchone()[0] is None]
+    tipo = cur.execute("SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() "
+                       "AND table_name = 'alerta' AND column_name = 'detalhe'").fetchone()
+    if tipo is None or tipo[0] != "jsonb":
+        faltas.append("alerta.detalhe em JSONB")
+    return faltas
 
 
 def conexao(timeout: float | None = None):

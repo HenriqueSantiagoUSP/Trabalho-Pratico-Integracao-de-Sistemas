@@ -7,23 +7,30 @@ requires-python = ">=3.12,<3.13"
 dependencies = []
 
 # Um grupo por aplicação: cada um vira o requirements.txt da pasta dela, com as versões do uv.lock
-# (comando em docs/desenvolvimento.md). O grupo dev inclui os dois e é o instalado por padrão no host.
+# (comando em docs/desenvolvimento.md). O grupo dev inclui os três e é o instalado por padrão no host.
 [dependency-groups]
 api = [
     "faker>=37",
     "flask>=3.1",
     "gunicorn>=23",
     "psycopg[binary,pool]>=3.2",
+    "tzdata>=2024.1",            # o fuso da ILPI (zoneinfo) também no Windows, que não tem a base de fusos
 ]
 controlador = [
     "faker>=37",
     "httpie>=3.2",
+]
+painel = [
+    "flask>=3.1",
+    "gunicorn>=23",
+    "tzdata>=2024.1",
 ]
 dev = [
     "pytest>=8",
     "ruff>=0.8",
     { include-group = "api" },
     { include-group = "controlador" },
+    { include-group = "painel" },
 ]
 
 [tool.uv]
@@ -31,9 +38,9 @@ package = false
 default-groups = ["dev"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "api/tests", "controlador/tests"]
+testpaths = ["tests", "api/tests", "controlador/tests", "painel/tests"]
 addopts = "--import-mode=importlib"
-pythonpath = ["api", "controlador"]
+pythonpath = ["api", "controlador", "painel"]
 
 [tool.ruff]
 line-length = 120

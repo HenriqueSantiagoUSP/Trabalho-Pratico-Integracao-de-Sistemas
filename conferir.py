@@ -7,8 +7,9 @@ Para cada controlador do Compose, compara item por item:
 - nada rejeitado no SQLite (o que estiver pendente é só mostrado: o controlador envia na próxima rodada).
 
 O PostgreSQL pode ter mais do que o SQLite: leituras e alertas enviados por outros clientes (a demonstração, um
-HTTPie na mão) e alertas que um cuidador resolveu pela API (o hub não fica sabendo dessa resolução). O script conta
-esses à parte, sem tratá-los como erro.
+HTTPie na mão), o que o expurgo da fila já tirou do SQLite (RETENCAO_FILA_DIAS) e alertas em que um cuidador mexeu
+pela API (reconheceu, atendeu ou encerrou: o hub não fica sabendo). O script conta esses à parte, sem tratá-los
+como erro.
 
 Uso, com o sistema no ar (python subir.py): python conferir.py
 Com os controladores rodando, sempre pode haver uma ou duas leituras recém-geradas esperando a próxima rodada.
@@ -63,7 +64,7 @@ def main() -> int:
         remoto = json.loads(rodar("docker", "compose", "exec", "-T", "db", "psql", "-U", env["POSTGRES_USER"],
                                   "-d", env["POSTGRES_DB"], "-At", "-v", f"quarto={local['quarto']}",
                                   entrada=DO_POSTGRES))
-        resolvidos_pela_api = {a[0] for a in remoto["alertas"] if a[3] is not None}
+        resolvidos_pela_api = {a[0] for a in remoto["alertas"] if a[3] is not None}   # com ação de um cuidador
         alertas_locais = {tuple(a) for a in local["alertas"] if a[0] not in resolvidos_pela_api}
         alertas_remotos = {tuple(a[:3]) for a in remoto["alertas"] if a[0] not in resolvidos_pela_api}
         pendentes = local["situacoes"].get("pendente", 0) + local["situacoes_alertas"].get("pendente", 0)
@@ -76,8 +77,9 @@ def main() -> int:
             "todo alerta enviado está no PostgreSQL, com o mesmo estado e fim": alertas_locais <= alertas_remotos,
         }
         print(f"{servico} ({local['quarto']}): {len(local['leituras'])} leituras e {len(local['alertas'])} alertas "
-              f"enviados; no PostgreSQL, {len(remoto['leituras'])} leituras ({de_outros} de outros clientes) e "
-              f"{len(remoto['alertas'])} alertas ({len(resolvidos_pela_api)} resolvidos por cuidador pela API); "
+              f"enviados; no PostgreSQL, {len(remoto['leituras'])} leituras ({de_outros} de outros clientes ou já "
+              f"expurgadas do SQLite) e {len(remoto['alertas'])} alertas ({len(resolvidos_pela_api)} com ação de "
+              f"cuidador pela API); "
               f"{pendentes} ainda pendente(s) no SQLite")
         for descricao, certo in verificacoes.items():
             print(f"  [{'ok' if certo else 'FALHOU'}] {descricao}")

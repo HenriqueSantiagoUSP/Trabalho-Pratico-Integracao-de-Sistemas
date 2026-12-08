@@ -1,0 +1,33 @@
+# TLS (opcional): a API passa a falar HTTPS, com um certificado assinado por uma autoridade local, e os
+# controladores e o painel conferem esse certificado. Para quando a API sair da máquina; aqui, tudo continua só em
+# 127.0.0.1.
+#
+# Uso, da raiz do repositório:
+#     python gerar_certificados.py       # cria certs/ (fora do git): autoridade local e certificado da API
+#     python subir.py --tls              # = docker compose -f docker-compose.yml -f docker-compose.tls.yml up ...
+# No host, a API fica em https://127.0.0.1:5000 (o certificado vale para api, localhost e 127.0.0.1):
+#     uv run http --verify=certs/ca.pem https://127.0.0.1:5000/saude
+#
+# Este arquivo só acrescenta ao docker-compose.yml (variáveis e volumes); para os outros comandos do Compose valerem
+# para a mesma configuração, passe os dois -f ou defina COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml
+# (no Windows, com ; no lugar de :).
+
+x-confere-a-api: &confere-a-api
+  environment:
+    API_URL: https://api:5000
+    API_CA: /certs/ca.pem
+  volumes:
+    - ./certs/ca.pem:/certs/ca.pem:ro
+
+services:
+  api:
+    environment:
+      TLS_CERTIFICADO: /certs/api.pem
+      TLS_CHAVE: /certs/api-chave.pem
+    volumes:
+      - ./certs/api.pem:/certs/api.pem:ro
+      - ./certs/api-chave.pem:/certs/api-chave.pem:ro
+
+  painel: *confere-a-api
+  controlador-101: *confere-a-api
+  controlador-102: *confere-a-api

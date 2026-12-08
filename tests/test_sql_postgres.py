@@ -18,7 +18,8 @@ URL = os.environ.get("TESTE_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TESTE_DATABASE_URL não definida (teste de integração)")
 
 DDL = (Path(__file__).resolve().parents[1] / "sql" / "api_postgres.sql").read_text(encoding="utf-8")
-TABELAS = {"ilpi", "cuidador", "quarto", "idoso", "pulseira", "sensor", "leitura", "historico_quarto", "alerta"}
+TABELAS = {"ilpi", "cuidador", "quarto", "idoso", "pulseira", "sensor", "leitura", "historico_quarto", "alerta",
+           "alerta_evento", "estado_hub", "estado_pulseira", "chave_api"}
 
 
 @pytest.fixture(scope="module")
@@ -156,3 +157,58 @@ def test_apagar_idoso_libera_a_pulseira_e_o_sensor_leva_as_leituras(conexao, cad
     um("INSERT INTO leitura (id_sensor, ocorrido_em, estado) VALUES (%s, now(), 'aberta')", (sensor,))
     um("DELETE FROM sensor WHERE id_sensor = %s", (sensor,))
     assert um("SELECT count(*) FROM leitura WHERE id_sensor = %s", (sensor,)).fetchone()[0] == 0
+
+
+# --- branch melhorias: reconhecido, auditoria, estado dos dispositivos, chaves --------------------------------------
+
+def test_reconhecido_esta_em_aberto_e_detalhe_e_jsonb(conexao, cadastro):
+    sql = ("INSERT INTO alerta (id_origem, id_quarto, tipo, estado, inicio, fim, detalhe) "
+           "VALUES (%s, %s, 'queda', %s, '2026-12-03T20:00:00Z', %s, %s) RETURNING detalhe")
+    detalhe = conexao.execute(sql, ("m-1", cadastro["quarto"], "reconhecido", None, '{"a2": 7.88, "prob": 0.97}')
+                              ).fetchone()[0]
+    assert detalhe == {"a2": 7.88, "prob": 0.97}                   # volta como objeto
+    with pytest.raises(errors.CheckViolation):     # reconhecido ainda não tem fim
+        conexao.execute(sql, ("m-2", cadastro["quarto"], "reconhecido", "2026-12-03T20:05:00Z", None))
+    with pytest.raises(errors.InvalidTextRepresentation):           # detalhe que não é JSON
+        conexao.execute(sql, ("m-3", cadastro["quarto"], "ativo", None, "impacto de 3 g"))
+
+
+def test_eventos_do_alerta(conexao, cadastro):
+    id_alerta = conexao.execute("INSERT INTO alerta (id_origem, id_quarto, tipo, inicio) VALUES "
+                                "('m-4', %s, 'ajuda', now()) RETURNING id_alerta", (cadastro["quarto"],)).fetchone()[0]
+    sql = "INSERT INTO alerta_evento (id_alerta, evento, origem, id_cuidador, ocorrido_em) VALUES (%s, %s, %s, %s, now())"
+    conexao.execute(sql, (id_alerta, "aberto", "hub", None))
+    conexao.execute(sql, (id_alerta, "reconhecido", "cuidador", cadastro["cuidador"]))
+    with pytest.raises(errors.CheckViolation):     # o hub não reconhece
+        conexao.execute(sql, (id_alerta, "reconhecido", "hub", None))
+    with pytest.raises(errors.CheckViolation):     # o cuidador não cancela (é o residente, pela pulseira)
+        conexao.execute(sql, (id_alerta, "cancelado", "cuidador", cadastro["cuidador"]))
+    conexao.execute("DELETE FROM alerta WHERE id_alerta = %s", (id_alerta,))   # os eventos vão junto
+    assert conexao.execute("SELECT count(*) FROM alerta_evento WHERE id_alerta = %s", (id_alerta,)).fetchone()[0] == 0
+
+
+def test_estado_dos_dispositivos(conexao, cadastro):
+    conexao.execute("INSERT INTO estado_hub (id_quarto, estado, fw, ocorrido_em) VALUES (%s, 'online', '0.1.0', now())",
+                    (cadastro["quarto"],))
+    sql = "INSERT INTO estado_pulseira (id_pulseira, estado, bateria_mv, rssi, ocorrido_em) VALUES ('a1b2c3', %s, %s, %s, now())"
+    with pytest.raises(errors.CheckViolation):
+        conexao.execute(sql, ("online", 9000, -60))                # bateria fora da faixa
+    with pytest.raises(errors.CheckViolation):
+        conexao.execute(sql, ("online", 3900, 10))                 # rssi positivo
+    with pytest.raises(errors.CheckViolation):
+        conexao.execute(sql, ("dormindo", None, None))
+    conexao.execute(sql, ("online", 3900, -61))
+
+
+def test_chave_de_dispositivo(conexao, cadastro):
+    sql = "INSERT INTO chave_api (nome, papel, id_quarto, hash, prefixo) VALUES (%s, %s, %s, %s, 'disp_abcdefg')"
+    resumo = "a" * 64
+    conexao.execute(sql, ("hub do quarto101", "controlador", cadastro["quarto"], resumo))
+    with pytest.raises(errors.UniqueViolation):
+        conexao.execute(sql, ("outra", "consulta", None, resumo))
+    with pytest.raises(errors.CheckViolation):     # controlador sem quarto
+        conexao.execute(sql, ("sem quarto", "controlador", None, "b" * 64))
+    with pytest.raises(errors.CheckViolation):     # consulta presa a um quarto
+        conexao.execute(sql, ("painel", "consulta", cadastro["quarto"], "c" * 64))
+    with pytest.raises(errors.CheckViolation):     # a chave em si, e não o SHA-256
+        conexao.execute(sql, ("vazada", "consulta", None, "disp_chave_em_texto"))

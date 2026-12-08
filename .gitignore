@@ -51,3 +51,6 @@ relatorio/relatorio.pdf
 
 # Pasta local com os ZIPs da entrega (têm o .env): nunca no repositório
 entrega/
+
+# Certificados do TLS opcional (gerar_certificados.py): têm chaves privadas
+certs/

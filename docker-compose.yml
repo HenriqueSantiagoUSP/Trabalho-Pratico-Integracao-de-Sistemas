@@ -1,13 +1,14 @@
-# Ecossistema do trabalho: banco da API (PostgreSQL), API REST (Flask) e dois controladores simulados (SQLite +
-# HTTPie), um por quarto.
+# Ecossistema do trabalho: banco da API (PostgreSQL), API REST (Flask), dois controladores simulados (SQLite +
+# HTTPie), um por quarto, e o painel de leitura (Flask, chave de consulta).
 #
 # Uso: copie .env-example para .env, preencha os valores e rode
 #     docker compose up --build
-# Arquitetura e fluxo em docs/arquitetura.md; comandos do dia a dia em docs/desenvolvimento.md.
+# Arquitetura e fluxo em docs/arquitetura.md; comandos do dia a dia em docs/desenvolvimento.md. Com TLS (opcional):
+# docker-compose.tls.yml.
 #
-# Ordem de subida: db (pronto quando o pg_isready responde) → api (pronta quando GET /saude responde) → controladores.
-# Portas só em 127.0.0.1: a API em 5000 e o PostgreSQL em 5433 (a 5432 costuma estar ocupada por um PostgreSQL
-# instalado na máquina). Entre os contêineres, os serviços se acham pelo nome (db, api).
+# Ordem de subida: db (pronto quando o pg_isready responde) → api (pronta quando GET /saude responde) → controladores
+# e painel. Portas só em 127.0.0.1: a API em 5000, o painel em 5002 e o PostgreSQL em 5433 (a 5432 costuma estar
+# ocupada por um PostgreSQL instalado na máquina). Entre os contêineres, os serviços se acham pelo nome (db, api).
 
 name: integracao-ilpi
 
@@ -21,6 +22,8 @@ x-ambiente-controlador: &ambiente-controlador
   HISTORICO_HORAS: ${HISTORICO_HORAS:-1}
   ALERTAS_POR_HORA: ${ALERTAS_POR_HORA:-6}
   LIMITE_POR_RODADA: ${LIMITE_POR_RODADA:-50}
+  ENVIO_EM_LOTE: ${ENVIO_EM_LOTE:-1}                # 1: as leituras da rodada numa requisição só
+  RETENCAO_FILA_DIAS: ${RETENCAO_FILA_DIAS:-7}      # o enviado sai do SQLite depois disso (0: nunca)
 
 x-controlador: &controlador
   build: ./controlador
@@ -53,8 +56,10 @@ services:
     build: ./api
     environment:
       API_KEY: ${API_KEY:?defina API_KEY no .env}               # administração: pode tudo
-      API_KEY_CONTROLADOR: ${API_KEY_CONTROLADOR:-}             # opcional: só POST /leituras e /alertas
+      API_KEY_CONTROLADOR: ${API_KEY_CONTROLADOR:-}             # opcional: só envia (leituras, alertas, estados)
       API_KEY_CONSULTA: ${API_KEY_CONSULTA:-}                   # opcional: só GET
+      FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}          # o dia do histórico de quarto
+      RETENCAO_LEITURAS_DIAS: ${RETENCAO_LEITURAS_DIAS:-90}     # leituras mais antigas saem na partida (vazio: nunca)
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB}
@@ -66,10 +71,30 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/saude', timeout=3)"]
+      test: ["CMD", "python", "verificar_saude.py"]      # GET /saude (HTTPS, com TLS ligado)
       interval: 3s
       timeout: 5s
       retries: 30
+    restart: unless-stopped
+
+  # painel de leitura: uma página com a situação das ILPIs, cliente da API com a chave de consulta (só GET)
+  painel:
+    build: ./painel
+    environment:
+      API_URL: http://api:5000
+      API_KEY: ${API_KEY_CONSULTA:-${API_KEY}}
+      FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
+      ATUALIZAR_A_CADA: "10"
+    ports:
+      - "127.0.0.1:5002:5000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/saude', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     restart: unless-stopped
 
   # dois controladores (decisão D9): a mesma imagem, um por quarto, cada um com o seu SQLite

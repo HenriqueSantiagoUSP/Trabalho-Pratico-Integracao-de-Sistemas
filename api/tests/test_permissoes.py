@@ -95,9 +95,12 @@ def test_papel_sem_permissao_recebe_403(app_papeis):
 def test_matriz_de_permissoes(app_papeis):
     lista = rotas(app_papeis)
     do_controlador = {(m, e) for m, _, e in lista if permitido(CONTROLADOR, m, e)}
-    assert do_controlador == {("POST", "leituras.receber_leitura"), ("POST", "alertas.receber_alerta")}
+    assert do_controlador == {("POST", "leituras.receber_leitura"), ("POST", "leituras.receber_lote"),
+                              ("POST", "alertas.receber_alerta"), ("POST", "estados.receber_estado_hub"),
+                              ("POST", "estados.receber_estado_pulseira")}
     da_consulta = {(m, e) for m, _, e in lista if permitido(CONSULTA, m, e)}
-    assert da_consulta == {(m, e) for m, _, e in lista if m == "GET"}
+    # todo GET, menos as chaves de dispositivo: só a administração as vê
+    assert da_consulta == {(m, e) for m, _, e in lista if m == "GET" and not e.startswith("chaves.")}
     assert all(permitido(ADMINISTRACAO, m, e) for m, _, e in lista)
 
 

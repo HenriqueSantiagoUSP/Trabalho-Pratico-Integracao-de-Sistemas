@@ -13,12 +13,17 @@ A cada passo(agora), o quarto devolve o que "aconteceu" desde o passo anterior:
   - os outros tipos são sorteados (ALERTAS_POR_HORA em média, pesos em PESOS_ALERTA), um de cada tipo por vez;
   - queda e pedido de ajuda: CHANCE_ESTOU_BEM % são cancelados pelo residente em 5 a 15 s; os outros ficam ativos
     para um cuidador atender pela API (o hub não os encerra);
-  - os demais são resolvidos pelo próprio hub em 1 a 5 min.
+  - os demais são resolvidos pelo próprio hub em 1 a 5 min;
+  - o detalhe de cada alerta é um objeto no formato do protocolo do projeto (ex.: queda {"a2": 7.88, "prob": 0.97});
+- **estado dos dispositivos** (tirar_estados): o hub informa que está online ao começar; a pulseira manda um resumo
+  a cada RESUMO_PULSEIRA (bateria, sinal, atividade), fica offline durante um alerta pulseira_offline e volta com um
+  resumo novo quando ele termina.
 
-O Faker (pt_BR) sorteia tudo (tempos, tipos, desfechos) e gera os detalhes dos alertas (força do impacto, tensão da
-bateria…). Com uma semente, a simulação é reprodutível.
+O Faker (pt_BR) sorteia tudo (tempos, tipos, desfechos, detalhes). O estado dos dispositivos usa um gerador próprio,
+para não mudar a sequência das leituras e dos alertas. Com uma semente, a simulação é reprodutível.
 """
 
+import random
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -47,6 +52,10 @@ PESOS_ALERTA = OrderedDict([
 DA_PULSEIRA = {"queda", "ajuda", "bateria_baixa", "pulseira_offline"}   # só com uma pulseira no quarto
 CHANCE_ESTOU_BEM = 30          # % das quedas e pedidos de ajuda cancelados pelo residente
 
+FIRMWARE_HUB = "0.1.0"
+RESUMO_PULSEIRA = timedelta(minutes=5)      # o resumo da pulseira, como no protocolo do projeto
+BATERIA_INICIAL_MV, BATERIA_MINIMA_MV = 4100, 3300
+
 
 @dataclass(frozen=True)
 class Leitura:
@@ -65,12 +74,20 @@ class Alerta:
     inicio: datetime
     fim: datetime | None = None
     id_pulseira: str | None = None
-    detalhe: str | None = None
+    detalhe: dict | None = None      # objeto JSON do protocolo do projeto
 
 
-def _decimal(valor: float, casas: int = 1) -> str:
-    """23.5 → '23,5' (vírgula decimal nos textos)."""
-    return f"{valor:.{casas}f}".replace(".", ",")
+@dataclass(frozen=True)
+class EstadoDispositivo:
+    """Estado do hub ou da pulseira (protocolo do projeto: tópicos status e pulseira/<id>)."""
+    dispositivo: str                 # 'hub' ou 'pulseira'
+    estado: str                      # 'online' ou 'offline'
+    ocorrido_em: datetime
+    id_pulseira: str | None = None
+    fw: str | None = None
+    bateria_mv: int | None = None
+    rssi: int | None = None
+    atividade: float | None = None
 
 
 class Quarto:
@@ -89,6 +106,12 @@ class Quarto:
                                 for sensor, estado in self.estado.items()}
         # alertas que o hub ainda vai encerrar: tipo → (alerta, quando encerrar ou None, estado final)
         self.abertos: dict[str, tuple[Alerta, datetime | None, str]] = {}
+        # estado dos dispositivos: gerador próprio, para não mexer na sequência do Faker
+        self.aleatorio = random.Random(None if semente is None else semente + 1_000_000)
+        self.estados = [EstadoDispositivo("hub", "online", inicio, fw=FIRMWARE_HUB)]
+        self.pulseira_online = True
+        self.bateria = BATERIA_INICIAL_MV
+        self.proximo_resumo = inicio
 
     def _sortear(self, faixa: tuple[float, float]) -> timedelta:
         return timedelta(seconds=self.fake.random.uniform(*faixa))
@@ -100,8 +123,36 @@ class Quarto:
         alertas = self._alerta_de_temperatura(agora, leituras[-1].valor)
         alertas += self._encerrar_vencidos(agora)
         alertas += self._sortear_alerta(agora)
+        self._resumos_da_pulseira(agora)
         self.agora = agora
         return sorted(leituras, key=lambda leitura: leitura.ocorrido_em), alertas
+
+    def tirar_estados(self) -> list[EstadoDispositivo]:
+        """Os estados dos dispositivos gerados desde a última chamada (e os esquece)."""
+        estados, self.estados = sorted(self.estados, key=lambda estado: estado.ocorrido_em), []
+        return estados
+
+    def _resumo(self, quando: datetime) -> EstadoDispositivo:
+        self.bateria = max(BATERIA_MINIMA_MV, self.bateria - self.aleatorio.randint(0, 2))
+        return EstadoDispositivo("pulseira", "online", quando, id_pulseira=self.pulseira, bateria_mv=self.bateria,
+                                 rssi=self.aleatorio.randint(-80, -50),
+                                 atividade=round(self.aleatorio.uniform(0, 0.6), 2))
+
+    def _resumos_da_pulseira(self, agora: datetime) -> None:
+        if not self.pulseira:
+            return
+        while self.pulseira_online and self.proximo_resumo <= agora:
+            self.estados.append(self._resumo(self.proximo_resumo))
+            self.proximo_resumo += RESUMO_PULSEIRA
+
+    def _pulseira_mudou(self, online: bool, quando: datetime) -> None:
+        """pulseira_offline começou (offline) ou terminou (online, com um resumo novo)."""
+        self.pulseira_online = online
+        if online:
+            self.estados.append(self._resumo(quando))
+            self.proximo_resumo = quando + RESUMO_PULSEIRA
+        else:
+            self.estados.append(EstadoDispositivo("pulseira", "offline", quando, id_pulseira=self.pulseira))
 
     def _portas_e_presenca(self, agora: datetime) -> list[Leitura]:
         leituras = []
@@ -122,7 +173,7 @@ class Quarto:
         aberto = self.abertos.get("temperatura")
         if aberto is None and valor >= LIMITE_TEMPERATURA:
             alerta = Alerta(f"temperatura-{int(agora.timestamp())}", "temperatura", "ativo", agora,
-                            detalhe=f"{_decimal(valor)} °C")
+                            detalhe={"valor": valor, "limite": LIMITE_TEMPERATURA})
             self.abertos["temperatura"] = (alerta, None, "resolvido")
             return [alerta]
         if aberto is not None and valor <= VOLTA_TEMPERATURA:
@@ -136,6 +187,8 @@ class Quarto:
             if fim is not None and fim <= agora:
                 encerrados.append(replace(alerta, estado=estado_final, fim=fim))
                 del self.abertos[tipo]
+                if tipo == "pulseira_offline":
+                    self._pulseira_mudou(True, fim)
         return encerrados
 
     def _sortear_alerta(self, agora: datetime) -> list[Alerta]:
@@ -159,16 +212,21 @@ class Quarto:
             # senão fica ativo, à espera de um cuidador (atendido pela API, não pelo hub)
         else:
             self.abertos[tipo] = (alerta, agora + self._sortear((60, 300)), "resolvido")
+            if tipo == "pulseira_offline":
+                self._pulseira_mudou(False, agora)
         return [alerta]
 
-    def _detalhe(self, tipo: str, agora: datetime) -> str:
+    def _detalhe(self, tipo: str, agora: datetime) -> dict:
+        """O detalhe do alerta, no formato do protocolo do projeto integrativo (docs/protocolo.md de lá)."""
         fake = self.fake
         return {
-            "queda": lambda: f"impacto de {_decimal(fake.pyfloat(min_value=2.0, max_value=5.0, right_digits=1))} g",
-            "ajuda": lambda: "botão da pulseira segurado por 3 s",
-            "banheiro_prolongado": lambda: f"banheiro ocupado há {fake.random_int(20, 45)} min",
-            "inatividade": lambda: f"sem movimento há {fake.random_int(2, 4)} h",
-            "saida_noturna": lambda: f"porta do quarto aberta às {agora:%H:%M} UTC",
-            "bateria_baixa": lambda: f"bateria em {fake.random_int(3300, 3450)} mV",
-            "pulseira_offline": lambda: f"sem sinal da pulseira há {fake.random_int(60, 300)} s",
+            # round: com mínimo e máximo, o pyfloat do Faker não respeita as casas (sairia 0.8599992262582006)
+            "queda": lambda: {"a2": round(fake.random.uniform(4, 12), 2),
+                              "prob": round(fake.random.uniform(0.6, 0.99), 2)},
+            "ajuda": dict,
+            "banheiro_prolongado": lambda: {"porta": "banheiro", "min": fake.random_int(20, 45)},
+            "inatividade": lambda: {"min": fake.random_int(120, 240)},
+            "saida_noturna": lambda: {"porta": "quarto", "min_sem_presenca": fake.random_int(10, 30)},
+            "bateria_baixa": lambda: {"pulseira": self.pulseira, "bateria_mV": fake.random_int(3300, 3450)},
+            "pulseira_offline": lambda: {"pulseira": self.pulseira, "ultimo_contato_s": fake.random_int(90, 300)},
         }[tipo]()

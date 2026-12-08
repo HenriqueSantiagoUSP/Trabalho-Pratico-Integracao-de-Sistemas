@@ -44,7 +44,7 @@ def inserir_alerta(banco, **campos):
 def test_ddl_cria_as_tabelas_e_roda_de_novo(banco):
     banco.executescript(DDL)   # IF NOT EXISTS: a segunda execução não falha
     tabelas = {linha[0] for linha in banco.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert tabelas == {"hub", "sensor", "leitura", "alerta"}
+    assert tabelas == {"hub", "sensor", "leitura", "alerta", "estado"}
 
 
 def test_hub_tem_uma_linha_so(banco):
@@ -135,3 +135,34 @@ def test_alerta_id_pulseira(banco, pulseira, aceita):
     else:
         with pytest.raises(sqlite3.IntegrityError):
             inserir_alerta(banco, id_pulseira=pulseira)
+
+
+# --- branch melhorias -----------------------------------------------------------------------------------------------
+
+def inserir_estado(banco, **campos):
+    linha = {"dispositivo": "pulseira", "id_pulseira": "a1b2c3", "estado": "online", "bateria_mv": 3900, "rssi": -61,
+             "atividade": 0.12, "ocorrido_em": "2026-12-03T20:15:00Z"}
+    linha.update(campos)
+    colunas = ", ".join(linha)
+    marcadores = ", ".join(f":{c}" for c in linha)
+    banco.execute(f"INSERT INTO estado ({colunas}) VALUES ({marcadores})", linha)
+
+
+def test_estado_de_dispositivo(banco):
+    inserir_estado(banco)
+    inserir_estado(banco, dispositivo="hub", id_pulseira=None, bateria_mv=None, rssi=None, atividade=None)
+    for errado in ({"dispositivo": "hub"},                       # hub com pulseira
+                   {"id_pulseira": None},                         # pulseira sem pulseira
+                   {"estado": "dormindo"}, {"rssi": 5}, {"bateria_mv": -1},
+                   {"ocorrido_em": "2026-12-03 20:15:00"}):
+        with pytest.raises(sqlite3.IntegrityError):
+            inserir_estado(banco, **errado)
+
+
+def test_detalhe_do_alerta_e_json_e_hub_guarda_a_numeracao(banco):
+    inserir_alerta(banco, detalhe='{"a2": 7.88, "prob": 0.97}')
+    with pytest.raises(sqlite3.IntegrityError):
+        inserir_alerta(banco, id_origem="a1b2c3-2", detalhe="impacto de 3 g")
+    assert banco.execute("SELECT seq_alertas FROM hub").fetchone()[0] == 0
+    with pytest.raises(sqlite3.IntegrityError):
+        banco.execute("UPDATE hub SET seq_alertas = -1")

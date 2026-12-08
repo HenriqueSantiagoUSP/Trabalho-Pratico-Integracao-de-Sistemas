@@ -102,7 +102,7 @@ def test_resolucao_por_cuidador(api, ids):
     assert (dados["estado"], dados["id_cuidador"]) == ("resolvido", ids["cuidador"]["butanta"])
     assert dados["fim"] >= dados["inicio"]
     de_novo = api.post(url, {"id_cuidador": ids["cuidador"]["butanta"]})
-    assert (de_novo.status_code, de_novo.get_json()) == (409, {"erro": "o alerta já está resolvido"})
+    assert (de_novo.status_code, de_novo.get_json()) == (409, {"erro": "o alerta já foi atendido"})
 
     # o hub, depois, informando o mesmo encerramento: nada muda
     reenvio = api.post("/alertas", {"id_origem": criado["id_origem"], "site": "butanta", "quarto": "quarto101",

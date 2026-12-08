@@ -2223,7 +2223,1076 @@
       ]
     },
     {
-      "name": "06 Limites",
+      "name": "06 Reconhecimento, atendimento e auditoria",
+      "item": [
+        {
+          "name": "POST /alertas com detalhe em objeto (controlador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_alerta2}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"banheiro_prolongado\", \"inicio\": \"{{inicio2}}\", \"detalhe\": {\"porta\": \"banheiro\", \"min\": 40}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "",
+                  "pm.collectionVariables.set(\"origem_alerta2\", \"banheiro_prolongado-\" + Date.now());",
+                  "pm.collectionVariables.set(\"inicio2\", agora(20 * 60000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "const a = pm.response.json();",
+                  "pm.test(\"detalhe volta como objeto\", () => pm.expect(a.detalhe).to.eql({porta: \"banheiro\", min: 40}));",
+                  "pm.collectionVariables.set(\"id_alerta2\", a.id_alerta);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /alertas?id_origem=<id do hub>",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/alertas?id_origem={{origem_alerta2}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"só esse alerta\", () =>",
+                  "  pm.expect(pm.response.json().map(a => a.id_alerta)).to.eql([pm.collectionVariables.get(\"id_alerta2\")]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "O hub não informa reconhecido → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"x-4\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"queda\", \"inicio\": \"{{inicio2}}\", \"estado\": \"reconhecido\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /alertas/<id>/reconhecimento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta2}}/reconhecimento",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_cuidador\": {{id_cuidador}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const a = pm.response.json();",
+                  "pm.test(\"reconhecido pela cuidadora\", () => {",
+                  "  pm.expect(a.estado).to.eql(\"reconhecido\");",
+                  "  pm.expect(a.id_cuidador).to.eql(pm.collectionVariables.get(\"id_cuidador\"));",
+                  "  pm.expect(a.reconhecido_em).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reconhecer de novo → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta2}}/reconhecimento",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_cuidador\": {{id_cuidador}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hub reenvia o ativo → 200, continua reconhecido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_alerta2}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"banheiro_prolongado\", \"inicio\": \"{{inicio2}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"reconhecido\", () => pm.expect(pm.response.json().estado).to.eql(\"reconhecido\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hub encerra (a condição acabou) → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{origem_alerta2}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"banheiro_prolongado\", \"inicio\": \"{{inicio2}}\", \"estado\": \"resolvido\", \"fim\": \"{{fim2}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "pm.collectionVariables.set(\"fim2\", agora());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const a = pm.response.json();",
+                  "pm.test(\"resolvido pelo hub, ainda sem atendimento\", () => {",
+                  "  pm.expect([a.estado, a.fim, a.atendido_em]).to.eql([\"resolvido\", pm.collectionVariables.get(\"fim2\"), null]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A cuidadora registra o atendimento depois do hub → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta2}}/resolucao",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_cuidador\": {{id_cuidador}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const a = pm.response.json();",
+                  "pm.test(\"estado e fim do hub; atendimento registrado\", () => {",
+                  "  pm.expect([a.estado, a.fim]).to.eql([\"resolvido\", pm.collectionVariables.get(\"fim2\")]);",
+                  "  pm.expect(a.atendido_em).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atender de novo → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta2}}/resolucao",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_cuidador\": {{id_cuidador}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"erro: o alerta já foi atendido\", () => pm.expect(pm.response.json().erro).to.include(\"o alerta j\\u00e1 foi atendido\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /alertas/<id>/eventos (auditoria)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta2}}/eventos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"aberto, reconhecido, resolvido pelo hub, atendido\", () =>",
+                  "  pm.expect(pm.response.json().map(e => e.evento + \"/\" + e.origem)).to.eql(",
+                  "    [\"aberto/hub\", \"reconhecido/cuidador\", \"resolvido/hub\", \"atendido/cuidador\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /relatorios/atendimentos conta o atendimento depois do hub",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/relatorios/atendimentos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const c = pm.response.json().find(r => r.id_cuidador === pm.collectionVariables.get(\"id_cuidador\"));",
+                  "pm.test(\"dois alertas atendidos pela cuidadora\", () => pm.expect(c.alertas).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Estado dos dispositivos e lote",
+      "item": [
+        {
+          "name": "POST /estados/hub",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/estados/hub",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"estado\": \"online\", \"fw\": \"0.1.0\", \"ocorrido_em\": \"{{agora}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "pm.collectionVariables.set(\"agora\", agora());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"hub online\", () => pm.expect([pm.response.json().estado, pm.response.json().fw]).to.eql([\"online\", \"0.1.0\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /estados/pulseira (resumo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/estados/pulseira",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_pulseira\": \"{{mac}}\", \"estado\": \"online\", \"bateria_mv\": 3900, \"rssi\": -61, \"atividade\": 0.12, \"ocorrido_em\": \"{{agora}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /estados/pulseira offline fica com a última bateria",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/estados/pulseira",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_pulseira\": \"{{mac}}\", \"estado\": \"offline\", \"ocorrido_em\": \"{{depois}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "pm.collectionVariables.set(\"depois\", new Date(Date.now() + 60000).toISOString().replace(/\\.\\d{3}Z$/, \"Z\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"offline, com a bateria e o sinal do último resumo; no quarto da dona (B, desde a pasta 05)\", () =>",
+                  "  pm.expect([e.estado, e.bateria_mv, e.rssi, e.quarto]).to.eql([\"offline\", 3900, -61, \"quarto902\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /estados/pulseira com sinal positivo → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/estados/pulseira",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_pulseira\": \"{{mac}}\", \"estado\": \"online\", \"rssi\": 5, \"ocorrido_em\": \"{{agora}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /estados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/estados"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const dados = pm.response.json();",
+                  "pm.test(\"o hub e a pulseira da ILPI de teste\", () => {",
+                  "  pm.expect(dados.hubs.some(h => h.site === pm.collectionVariables.get(\"site\"))).to.be.true;",
+                  "  pm.expect(dados.pulseiras.some(p => p.id_pulseira === pm.collectionVariables.get(\"mac\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras/lote (três leituras)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras/lote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leituras\": [{\"id_origem\": \"{{origem_lote}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{agora}}\", \"valor\": 23.9}, {\"id_origem\": \"{{origem_lote}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{agora}}\", \"valor\": 23.9}, {\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{agora}}\", \"valor\": 300}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "",
+                  "pm.collectionVariables.set(\"origem_lote\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.collectionVariables.set(\"agora\", agora());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json().resultados;",
+                  "pm.test(\"201, 200 (repetida no lote) e 400 (fora da faixa)\", () => pm.expect(r.map(x => x.status)).to.eql([201, 200, 400]));",
+                  "pm.test(\"a repetida aponta para a mesma leitura\", () => pm.expect(r[1].id_leitura).to.eql(r[0].id_leitura));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /leituras/lote vazio → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_controlador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras/lote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leituras\": []}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 Chaves por dispositivo",
+      "item": [
+        {
+          "name": "POST /chaves (hub do quarto A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/chaves",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"hub do quarto901\", \"papel\": \"controlador\", \"id_quarto\": {{id_quarto_a}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location aponta para /chaves/<id>\", () => pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/chaves\\/[^/]+$/));",
+                  "",
+                  "const c = pm.response.json();",
+                  "pm.test(\"a chave aparece uma vez, com o prefixo de dispositivo\", () => {",
+                  "  pm.expect(c.chave).to.match(/^disp_/);",
+                  "  pm.expect(c.prefixo).to.eql(c.chave.slice(0, 12));",
+                  "  pm.expect(c).to.not.have.property(\"hash\");",
+                  "});",
+                  "pm.test(\"não vai para cache\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "pm.collectionVariables.set(\"chave_disp\", c.chave);",
+                  "pm.collectionVariables.set(\"id_chave\", c.id_chave);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chave de consulta presa a um quarto → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/chaves",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": \"painel\", \"papel\": \"consulta\", \"id_quarto\": {{id_quarto_a}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /chaves com a chave de consulta → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_consulta}}"
+              }
+            ],
+            "url": "{{base_url}}/chaves"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /chaves (administração) não mostra a chave",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/chaves"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const c = pm.response.json().find(x => x.id_chave === pm.collectionVariables.get(\"id_chave\"));",
+                  "pm.test(\"listada sem a chave nem o hash\", () => {",
+                  "  pm.expect(c).to.exist;",
+                  "  pm.expect(c).to.not.have.property(\"chave\");",
+                  "  pm.expect(c).to.not.have.property(\"hash\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Com a chave do hub: leitura do próprio quarto → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_disp}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{agora}}\", \"valor\": 23.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const agora = (ms = 0) => new Date(Date.now() - ms).toISOString().replace(/\\.\\d{3}Z$/, \"Z\");",
+                  "pm.collectionVariables.set(\"agora\", agora());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Com a chave do hub: leitura de outro quarto → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_disp}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto902\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{agora}}\", \"valor\": 23.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"erro: não envia dados de outro quarto\", () => pm.expect(pm.response.json().erro).to.include(\"n\\u00e3o envia dados de outro quarto\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Com a chave do hub: GET → 403 (o papel só envia)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_disp}}"
+              }
+            ],
+            "url": "{{base_url}}/leituras"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /chaves/<id> (revoga)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/chaves/{{id_chave}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chave revogada → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_disp}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/leituras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_origem\": \"{{$guid}}\", \"site\": \"{{site}}\", \"quarto\": \"quarto901\", \"tipo\": \"temperatura\", \"lugar\": \"quarto\", \"ocorrido_em\": \"{{agora}}\", \"valor\": 23.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /chaves/<id> mostra quando foi revogada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/chaves/{{id_chave}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"revogada_em preenchida\", () => pm.expect(pm.response.json().revogada_em).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 Limites",
       "item": [
         {
           "name": "POST /ilpis com corpo de 70 KiB → 413",
@@ -2274,7 +3343,7 @@
       ]
     },
     {
-      "name": "07 Limpeza (administração)",
+      "name": "10 Limpeza (administração)",
       "item": [
         {
           "name": "DELETE /quartos/<B> ocupado → 409",
@@ -2311,6 +3380,30 @@
               }
             ],
             "url": "{{base_url}}/alertas/{{id_alerta}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /alertas/<id do segundo alerta>",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{chave_admin}}"
+              }
+            ],
+            "url": "{{base_url}}/alertas/{{id_alerta2}}"
           },
           "event": [
             {

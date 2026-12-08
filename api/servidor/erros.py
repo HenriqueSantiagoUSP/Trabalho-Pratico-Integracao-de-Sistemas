@@ -20,7 +20,7 @@ _MENSAGENS_HTTP = {404: "rota não encontrada", 405: "método não permitido nes
                    413: "corpo da requisição grande demais"}
 
 
-def _erro_de_integridade(erro: errors.IntegrityError) -> tuple[int, str]:
+def erro_de_integridade(erro: errors.IntegrityError) -> tuple[int, str]:
     """Restrição do banco violada → (status, mensagem). CHECK e NOT NULL são dados inválidos (400)."""
     restricao = erro.diag.constraint_name or erro.diag.column_name or "?"
     if isinstance(erro, errors.UniqueViolation):                 # 23505
@@ -40,7 +40,7 @@ def registrar(app: Flask) -> None:
     @app.errorhandler(errors.IntegrityError)
     def erro_integridade(erro: errors.IntegrityError):
         # o pool já desfez a transação ao sair do bloco with com a exceção
-        status, mensagem = _erro_de_integridade(erro)
+        status, mensagem = erro_de_integridade(erro)
         return {"erro": mensagem}, status
 
     @app.errorhandler(OperationalError)

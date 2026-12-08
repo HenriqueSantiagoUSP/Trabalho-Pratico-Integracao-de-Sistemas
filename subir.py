@@ -4,6 +4,7 @@ Sobe o sistema inteiro com o Docker Compose (script auxiliar de execução).
 Uso, da raiz do repositório:
     python subir.py              # cria o .env se faltar, sobe tudo e espera a API ficar saudável
     python subir.py --do-zero    # apaga os dados antes (docker compose down -v): bancos novos, histórico novo
+    python subir.py --tls        # com o docker-compose.tls.yml: API em HTTPS (antes: python gerar_certificados.py)
 
 Sem .env, cria um a partir do .env-example: chaves de API e senha do banco aleatórias, nomes do banco "ilpi". Os
 valores ficam só no .env, que não vai para o git. Com um .env já preenchido (por exemplo, o da entrega), usa ele.
@@ -34,14 +35,23 @@ def criar_env(raiz: Path = RAIZ) -> Path:
     return destino
 
 
+ARQUIVOS = ["-f", "docker-compose.yml"]
+
+
 def compose(*argumentos: str, **opcoes) -> subprocess.CompletedProcess:
-    return subprocess.run(["docker", "compose", *argumentos], cwd=RAIZ, check=False, **opcoes)
+    return subprocess.run(["docker", "compose", *ARQUIVOS, *argumentos], cwd=RAIZ, check=False, **opcoes)
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Sobe o sistema com o Docker Compose")
     parser.add_argument("--do-zero", action="store_true", help="apaga os volumes antes (dados perdidos)")
+    parser.add_argument("--tls", action="store_true", help="API em HTTPS (docker-compose.tls.yml)")
     args = parser.parse_args(argv)
+    if args.tls:
+        if not (RAIZ / "certs" / "api.pem").exists():
+            print("Faltam os certificados: rode antes 'python gerar_certificados.py'.")
+            return 1
+        ARQUIVOS.extend(["-f", "docker-compose.tls.yml"])
 
     if compose("version", capture_output=True).returncode != 0:
         print("Docker Compose não encontrado: instale o Docker (com o Compose v2) e tente de novo.")
@@ -62,8 +72,10 @@ def main(argv=None) -> int:
     print("""
 Tudo no ar. Próximos passos:
   python demonstrar.py                        demonstração da API com o HTTPie
+  http://127.0.0.1:5002                       o painel de leitura, no navegador
   docker compose logs -f controlador-101      o controlador gravando no SQLite e enviando com o HTTPie
   python conferir.py                          compara o SQLite de cada controlador com o PostgreSQL
+  python testar_postman.py                    testes da API com o Postman CLI (opcional)
   docker compose down                         para tudo (os dados ficam nos volumes)""")
     return 0
 

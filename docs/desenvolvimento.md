@@ -55,17 +55,21 @@ PostgreSQL roda em contêiner.
 
 | Serviço | Dentro da rede do Compose | No host |
 |---|---|---|
-| API | `http://api:5000` | `http://127.0.0.1:5000` |
+| API | `http://api:5000` (com TLS, `https://`) | `http://127.0.0.1:5000` (com TLS, `https://`) |
+| Painel de leitura | `http://painel:5000` | `http://127.0.0.1:5002` |
 | PostgreSQL | `db:5432` | `127.0.0.1:5433` |
 
 - **PostgreSQL na 5433 do host:** um PostgreSQL instalado na máquina ocupa a porta padrão 5432 (é o caso da máquina
   de desenvolvimento). Ao conectar do host (testes de integração, `psql`), use a 5433, senão a conexão vai para o
   banco local.
 - **API na 5000 do host:** a 8080 usada no slide estava ocupada na máquina de desenvolvimento.
+- **Painel na 5002 do host:** a 5001 fica livre para a cópia desta API que roda no Compose do projeto integrativo.
 - Portas publicadas só em `127.0.0.1`: nada fica exposto na rede local.
 - **HTTPie no host:** `uv run http …` (grupo `dev`). No contêiner do controlador ele vem do `requirements.txt`.
 - **Postman CLI** (opcional, só para `testar_postman.py`): [instalação](https://learning.postman.com/docs/postman-cli/postman-cli-installation/). Não precisa de login
   para rodar a coleção do repositório.
+- **openssl** (opcional, só para `gerar_certificados.py`, o TLS): vem com o Git para Windows (rode pelo Git Bash), o
+  macOS e as distribuições Linux.
 
 ## Python com uv
 
@@ -73,8 +77,8 @@ O uv gerencia o ambiente de desenvolvimento no host: `pyproject.toml` e `uv.lock
 contêineres **não** usam uv: instalam pelo `requirements.txt` de cada aplicação, gerado do `uv.lock`, para que as
 versões sejam as mesmas do host. Python **3.12** nos dois lados (`.python-version` e `python:3.12-slim`).
 
-As dependências ficam em grupos no `pyproject.toml`, um por aplicação: `api`, `controlador` e `dev` (pytest, ruff e
-os dois anteriores; é o instalado por padrão).
+As dependências ficam em grupos no `pyproject.toml`, um por aplicação: `api`, `controlador`, `painel` e `dev`
+(pytest, ruff e os três anteriores; é o instalado por padrão).
 
 ```
 uv sync                     # cria/atualiza o .venv (Python 3.12 baixado pelo uv) com o grupo dev
@@ -84,10 +88,11 @@ uv run http --version       # HTTPie do host
 ```
 
 **Mudou uma dependência?** Edite o grupo no `pyproject.toml` (ou `uv add --group api <pacote>`), rode `uv lock` e
-regenere os dois `requirements.txt`, que são o que os contêineres instalam. Commit dos três juntos:
+regenere os três `requirements.txt`, que são o que os contêineres instalam. Commit de todos juntos:
 ```
 uv export --only-group api --no-hashes --no-emit-project -o api/requirements.txt
 uv export --only-group controlador --no-hashes --no-emit-project -o controlador/requirements.txt
+uv export --only-group painel --no-hashes --no-emit-project -o painel/requirements.txt
 ```
 
 ## Testes
@@ -95,7 +100,7 @@ uv export --only-group controlador --no-hashes --no-emit-project -o controlador/
 | Onde | O quê | Como rodar |
 |---|---|---|
 | `tests/` | DDLs de `sql/` (o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real) e as conferências de segurança do repositório (SQL só com parâmetros, `.env-example`, portas, `.env` fora do git) | `uv run pytest` |
-| `api/tests/`, `controlador/tests/` | testes de cada aplicação (a partir da Fase 2) | `uv run pytest` |
+| `api/tests/`, `controlador/tests/`, `painel/tests/` | testes de cada aplicação (a partir da Fase 2); o que a branch `melhorias` acrescentou à API está em `api/tests/test_melhorias.py` | `uv run pytest` |
 | `postman/` | coleção do Postman: o contrato de [`api.md`](api.md) contra a API no ar (Compose), de fora, como um cliente; cria uma ILPI própria e a apaga no fim | `python testar_postman.py` (Postman CLI) |
 
 Os testes de integração (PostgreSQL) só rodam com a variável `TESTE_DATABASE_URL`. Eles criam um schema próprio e o
@@ -122,10 +127,12 @@ não do código. Ao exportar o ambiente, deixe as chaves em branco. O `testar_po
 ## Docker Compose
 
 **Scripts auxiliares da raiz** (Python 3.10+, só a biblioteca padrão): `python subir.py` (cria o `.env` com valores
-aleatórios se ele faltar, sobe tudo com `--wait`; `--do-zero` apaga os volumes antes), `python demonstrar.py` (roteiro
-da API com o HTTPie de dentro do contêiner `controlador-101`, com o código esperado de cada passo) e
-`python conferir.py` (compara o SQLite de cada controlador com o PostgreSQL, item por item). Fora do Compose,
-`python testar_postman.py` roda a coleção do Postman contra a API no ar ([Testes](#testes)).
+aleatórios se ele faltar, sobe tudo com `--wait`; `--do-zero` apaga os volumes antes; `--tls` sobe com o
+`docker-compose.tls.yml`), `python demonstrar.py` (roteiro da API com o HTTPie de dentro do contêiner
+`controlador-101`, com o código esperado de cada passo; segue o TLS, se ligado) e `python conferir.py` (compara o
+SQLite de cada controlador com o PostgreSQL, item por item). Fora do Compose, `python testar_postman.py` roda a
+coleção do Postman contra a API no ar ([Testes](#testes); `--tls` com HTTPS) e `python gerar_certificados.py` cria os
+certificados do TLS em `certs/` (fora do git).
 
 **Primeira vez:** crie o `.env` a partir do `.env-example` e preencha os quatro obrigatórios: `API_KEY`,
 `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`. Recomendado também: `API_KEY_CONTROLADOR` e `API_KEY_CONSULTA`
@@ -133,7 +140,7 @@ da API com o HTTPie de dentro do contêiner `controlador-101`, com o código esp
 (`uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`). Use a mesma senha do `POSTGRES_PASSWORD`
 desde a primeira subida: o PostgreSQL só a lê com o volume vazio.
 
-As outras quatro podem ficar em branco; aí valem os padrões:
+As outras podem ficar em branco; aí valem os padrões:
 
 | Variável | Padrão | O que é |
 |---|---|---|
@@ -141,6 +148,10 @@ As outras quatro podem ficar em branco; aí valem os padrões:
 | `HISTORICO_HORAS` | 1 | horas de histórico fictício gerado num banco local novo |
 | `ALERTAS_POR_HORA` | 6 | média de alertas sorteados por controlador, além dos de temperatura |
 | `LIMITE_POR_RODADA` | 50 | itens enviados por rodada, no máximo |
+| `ENVIO_EM_LOTE` | 1 | 1: as leituras da rodada numa requisição só (`POST /leituras/lote`); 0: uma por requisição |
+| `RETENCAO_FILA_DIAS` | 7 | dias que o enviado fica no SQLite do controlador antes do expurgo (0: nunca) |
+| `RETENCAO_LEITURAS_DIAS` | 90 | dias que as leituras ficam no PostgreSQL; a API apaga as mais antigas na partida (vazio no ambiente da API: nunca) |
+| `FUSO_HORARIO` | `America/Sao_Paulo` | fuso da ILPI: o dia do histórico de quarto e dos ocupantes; e os horários do painel |
 ```
 Copy-Item .env-example .env
 ```
@@ -155,7 +166,12 @@ Copy-Item .env-example .env
 | recomeçar do zero | `docker compose down -v` | **apagados** (os dois bancos); na próxima subida o PostgreSQL roda o DDL de novo |
 | simular a API fora do ar | `docker compose stop api`, depois `docker compose start api` | as leituras se acumulam no SQLite e são enviadas quando a API volta |
 
-- **Mudou `sql/api_postgres.sql`?** O PostgreSQL só roda o DDL com o volume vazio: `docker compose down -v`.
+- **Mudou `sql/api_postgres.sql` ou `sql/controlador_sqlite.sql`?** O DDL só cria o que não existe: recrie os
+  volumes (`python subir.py --do-zero`). Num volume antigo, a API (`flask popular`) e o controlador param na partida
+  com essa instrução no log.
+- **Testar uma branch sem mexer nos volumes da `main`:** `$env:COMPOSE_PROJECT_NAME = "ilpi-melhorias"` antes de
+  `python subir.py --do-zero` (e dos outros scripts); no fim, `docker compose down -v --rmi local` com a mesma
+  variável. Os volumes ganham o nome do projeto, e os da `main` ficam como estavam.
 - **Mudou `pyproject.toml`?** Regenere os `requirements.txt` ([Python com uv](#python-com-uv)) e suba com `--build`.
 
 **Conferir os dados** (PowerShell, da raiz; a chave é lida do `.env` sem aparecer na tela):

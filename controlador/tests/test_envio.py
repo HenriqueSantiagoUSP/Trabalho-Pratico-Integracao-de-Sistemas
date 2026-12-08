@@ -1,10 +1,12 @@
 """
-Envio com o HTTPie (hub/envio.py): montagem do comando, leitura do resultado e a rodada de envio.
+Envio com o HTTPie (hub/envio.py): montagem do comando, leitura do resultado e a rodada de envio (uma leitura por
+requisição, lote=False, e em lote, o padrão).
 
 Testes no PC: o subprocesso é trocado por um falso que devolve o que o HTTPie devolveria (--print=hb: linha de
 status, cabeçalhos, linha em branco, corpo). O envio de verdade é verificado ponta a ponta no Compose.
 """
 
+import json
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -12,7 +14,7 @@ from pathlib import Path
 import pytest
 from hub import banco_local, envio
 from hub.__main__ import SENSORES
-from hub.simulacao import Alerta
+from hub.simulacao import Alerta, EstadoDispositivo
 
 DDL = Path(__file__).resolve().parents[2] / "sql" / "controlador_sqlite.sql"
 LEITURA = {"id_origem": "0b0f6c3e-6f1d-4c55-9a7e-2f1c9e8d7a10", "site": "butanta", "quarto": "quarto101",
@@ -94,7 +96,7 @@ def test_rodada_envia_tudo(con):
     for valor in (21.0, 21.1):
         banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
     httpie = HttpieFalso((0, resposta(201, "CREATED")), (0, resposta(201, "CREATED")))
-    assert envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)["enviada"] == 2
+    assert envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, lote=False)["enviada"] == 2
     assert banco_local.contagem(con) == {"pendente": 0, "enviada": 2, "rejeitada": 0}
     assert [comando[-1] for comando in httpie.comandos] == ["valor:=21.0", "valor:=21.1"]
 
@@ -103,7 +105,7 @@ def test_rejeitada_nao_bloqueia_as_seguintes(con):
     for valor in (21.0, 21.1):
         banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
     httpie = HttpieFalso((4, resposta(400, "BAD REQUEST", '{"erro": "x"}')), (0, resposta(201, "CREATED")))
-    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, lote=False)
     assert banco_local.contagem(con) == {"pendente": 0, "enviada": 1, "rejeitada": 1}
 
 
@@ -116,7 +118,7 @@ def test_falha_ou_chave_errada_param_a_rodada_e_mantem_pendente(con, codigo, sai
     for valor in (21.0, 21.1):
         banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
     httpie = HttpieFalso((codigo, saida))
-    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, lote=False)
     assert len(httpie.comandos) == 1                            # não tentou a segunda
     tentativas = [linha["tentativas"] for linha in con.execute("SELECT tentativas FROM leitura ORDER BY id_leitura")]
     assert tentativas == [1, 0]
@@ -131,7 +133,7 @@ def test_log_nao_mostra_a_chave():
 
 ALERTA = {"id_origem": "a1b2c3-7", "site": "butanta", "quarto": "quarto101", "tipo": "queda", "estado": "cancelado",
           "inicio": "2026-12-03T20:15:00Z", "fim": "2026-12-03T20:15:09Z", "id_pulseira": "a1b2c3",
-          "detalhe": "impacto de 3,2 g"}
+          "detalhe": '{"a2": 7.88, "prob": 0.97}'}       # como vem do SQLite: texto JSON
 
 
 def test_comando_alerta():
@@ -140,7 +142,7 @@ def test_comando_alerta():
         "POST", "http://api:5000/alertas", "X-API-Key:segredo",
         "id_origem=a1b2c3-7", "site=butanta", "quarto=quarto101", "tipo=queda", "estado=cancelado",
         "inicio=2026-12-03T20:15:00Z", "fim=2026-12-03T20:15:09Z", "id_pulseira=a1b2c3",
-        "detalhe=impacto de 3,2 g",                 # um argumento só, com espaços: não passa por shell
+        'detalhe:={"a2": 7.88, "prob": 0.97}',      # := objeto JSON; um argumento só: não passa por shell
     ]
 
 
@@ -168,7 +170,7 @@ def test_alertas_vao_antes_das_leituras(con):
     banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=21.0)
     banco_local.gravar(con, [], [Alerta("a1b2c3-1", "queda", "ativo", INICIO, id_pulseira="a1b2c3")])
     httpie = HttpieFalso((0, resposta(201, "CREATED")), (0, resposta(201, "CREATED")))
-    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, lote=False)
     assert [comando[6] for comando in httpie.comandos] == ["http://api:5000/alertas", "http://api:5000/leituras"]
     assert banco_local.contagem(con, "alerta")["enviada"] == banco_local.contagem(con, "leitura")["enviada"] == 1
 
@@ -177,7 +179,7 @@ def test_limite_por_rodada(con):
     for valor in (21.0, 21.1, 21.2):
         banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
     httpie = HttpieFalso(*[(0, resposta(201, "CREATED"))] * 2)
-    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, limite=2)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, limite=2, lote=False)
     assert banco_local.contagem(con)["pendente"] == 1
 
 
@@ -188,3 +190,97 @@ def test_falha_aciona_a_espera_e_anota_a_proxima_tentativa(con):
     assert not espera.pode_enviar() and espera.falhas == 1
     linha = con.execute("SELECT situacao, proxima_tentativa_em FROM leitura").fetchone()
     assert linha["situacao"] == "pendente" and linha["proxima_tentativa_em"] is not None
+
+
+# --- estado dos dispositivos, lote e TLS (branch melhorias) ----------------------------------------------------------
+
+ESTADO_HUB = {"site": "butanta", "quarto": "quarto101", "dispositivo": "hub", "id_pulseira": None, "estado": "online",
+              "fw": "0.1.0", "bateria_mv": None, "rssi": None, "atividade": None,
+              "ocorrido_em": "2026-12-03T20:15:00Z"}
+
+
+def test_comando_estado_do_hub_e_da_pulseira():
+    assert envio.comando_estado("http://api:5000", "segredo", ESTADO_HUB)[5:] == [
+        "POST", "http://api:5000/estados/hub", "X-API-Key:segredo", "site=butanta", "quarto=quarto101", "fw=0.1.0",
+        "estado=online", "ocorrido_em=2026-12-03T20:15:00Z"]
+    pulseira = ESTADO_HUB | {"dispositivo": "pulseira", "id_pulseira": "a1b2c3", "fw": None, "bateria_mv": 3900,
+                             "rssi": -61, "atividade": 0.12}
+    assert envio.comando_estado("http://api:5000", "segredo", pulseira)[5:] == [
+        "POST", "http://api:5000/estados/pulseira", "X-API-Key:segredo", "id_pulseira=a1b2c3", "bateria_mv:=3900",
+        "rssi:=-61", "atividade:=0.12", "estado=online", "ocorrido_em=2026-12-03T20:15:00Z"]
+    offline = pulseira | {"estado": "offline", "bateria_mv": None, "rssi": None, "atividade": None}
+    assert not any(":=" in parte for parte in envio.comando_estado("http://api:5000", "segredo", offline))
+
+
+def test_comando_com_certificado_da_api():
+    comando = envio.comando_leitura("https://api:5000", "segredo", LEITURA, ca="/certs/ca.pem")
+    assert comando[5:8] == ["--verify=/certs/ca.pem", "POST", "https://api:5000/leituras"]
+
+
+def test_comando_lote():
+    porta = LEITURA | {"id_origem": "5c1d" + "0" * 32, "tipo": "porta", "lugar": "banheiro", "estado": "aberta",
+                       "valor": None}
+    comando = envio.comando_lote("http://api:5000", "segredo", [LEITURA, porta])
+    assert comando[5:8] == ["POST", "http://api:5000/leituras/lote", "X-API-Key:segredo"]
+    assert comando[-1].startswith("leituras:=")
+    corpo = json.loads(comando[-1].removeprefix("leituras:="))
+    assert corpo[0] == {campo: LEITURA[campo] for campo in ("id_origem", "site", "quarto", "tipo", "lugar",
+                                                            "ocorrido_em", "valor")}
+    assert corpo[1]["estado"] == "aberta" and "valor" not in corpo[1]
+
+
+def _tres_leituras(con):
+    for valor in (21.0, 21.1, 21.2):
+        banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=valor)
+
+
+def test_lote_anota_o_resultado_de_cada_leitura(con):
+    _tres_leituras(con)
+    corpo = json.dumps({"resultados": [{"status": 201, "id_leitura": 1},
+                                       {"status": 400, "erro": "valor fora da faixa"},
+                                       {"status": 200, "id_leitura": 9}]})
+    httpie = HttpieFalso((0, resposta(200, "OK", corpo)))
+    feitas = envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    assert len(httpie.comandos) == 1 and httpie.comandos[0][6] == "http://api:5000/leituras/lote"
+    assert (feitas["enviada"], feitas["rejeitada"]) == (2, 1)
+    assert banco_local.contagem(con) == {"pendente": 0, "enviada": 2, "rejeitada": 1}
+    erro = con.execute("SELECT ultimo_erro FROM leitura WHERE situacao = 'rejeitada'").fetchone()[0]
+    assert erro == "valor fora da faixa"
+
+
+def test_lote_sem_o_resultado_de_uma_leitura_a_mantem_pendente(con):
+    _tres_leituras(con)
+    corpo = json.dumps({"resultados": [{"status": 201}, {"status": 201}]})      # faltou a terceira
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", HttpieFalso((0, resposta(200, "OK", corpo))))
+    assert banco_local.contagem(con) == {"pendente": 1, "enviada": 2, "rejeitada": 0}
+
+
+def test_lote_com_a_api_fora_do_ar_mantem_todas_pendentes(con):
+    _tres_leituras(con)
+    espera = envio.Espera(base=10, relogio=lambda: 0.0)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", HttpieFalso((1, "")), espera=espera)
+    tentativas = [linha[0] for linha in con.execute("SELECT tentativas FROM leitura ORDER BY id_leitura")]
+    assert tentativas == [1, 1, 1] and espera.falhas == 1
+    assert banco_local.contagem(con)["pendente"] == 3
+
+
+def test_lote_recusado_inteiro_vai_uma_por_uma(con):
+    _tres_leituras(con)
+    httpie = HttpieFalso((4, resposta(413, "REQUEST ENTITY TOO LARGE", '{"erro": "corpo grande demais"}')),
+                         *[(0, resposta(201, "CREATED"))] * 3)
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    assert [comando[6] for comando in httpie.comandos] == ["http://api:5000/leituras/lote"] + \
+        ["http://api:5000/leituras"] * 3
+    assert banco_local.contagem(con) == {"pendente": 0, "enviada": 3, "rejeitada": 0}
+
+
+def test_ordem_alertas_estados_e_leituras(con):
+    banco_local.inserir_leitura(con, "temperatura", "quarto", banco_local.agora(), valor=21.0)
+    banco_local.gravar(con, [], [Alerta("a1b2c3-1", "queda", "ativo", INICIO, id_pulseira="a1b2c3")],
+                       [EstadoDispositivo("hub", "online", INICIO, fw="0.1.0")])
+    corpo = json.dumps({"resultados": [{"status": 201}]})
+    httpie = HttpieFalso((0, resposta(201, "CREATED")), (0, resposta(200, "OK")), (0, resposta(200, "OK", corpo)))
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie)
+    assert [comando[6] for comando in httpie.comandos] == [
+        "http://api:5000/alertas", "http://api:5000/estados/hub", "http://api:5000/leituras/lote"]
+    assert all(banco_local.contagem(con, tabela)["enviada"] == 1 for tabela in ("alerta", "estado", "leitura"))

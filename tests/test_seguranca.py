@@ -104,13 +104,15 @@ def test_env_example_so_com_nomes_e_completo():
 
 
 def test_portas_publicadas_so_em_localhost():
-    compose = (RAIZ / "docker-compose.yml").read_text(encoding="utf-8")
-    portas = re.findall(r'^\s*-\s*"([^"]*:\d+)"\s*$', compose, flags=re.MULTILINE)
+    portas = []
+    for arquivo in RAIZ.glob("docker-compose*.yml"):          # o principal e o do TLS
+        compose = arquivo.read_text(encoding="utf-8")
+        portas += re.findall(r'^\s*-\s*"([^"]*:\d+)"\s*$', compose, flags=re.MULTILINE)
     assert portas, "nenhuma porta encontrada"
     assert all(porta.startswith("127.0.0.1:") for porta in portas), portas
 
 
-@pytest.mark.parametrize("aplicacao", ["api", "controlador"])
+@pytest.mark.parametrize("aplicacao", ["api", "controlador", "painel"])
 def test_conteiner_sem_root(aplicacao):
     assert re.search(r"^USER app$", (RAIZ / aplicacao / "Dockerfile").read_text(encoding="utf-8"), re.MULTILINE)
 
