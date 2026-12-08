@@ -7,10 +7,10 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 > **Situação:** *testado* ponta a ponta no Compose (Fases 2 e 3, 2026-12-03). Dois controladores simulam portas,
 > presença, temperatura e alertas, guardam tudo no SQLite e enviam com o HTTPie; a API confere a chave e grava no
 > PostgreSQL. Com a API derrubada e religada, nada se perde nem se duplica. Desde a Fase 4 (2026-12-04), todas as
-> rotas de [`api.md`](api.md) estão testadas: consultas, cadastro, resolução de alertas e relatórios. Na branch
-> `melhorias` (2026-12-08), também testados ponta a ponta, com e sem TLS: o painel de leitura (quinto contêiner),
-> o estado do hub e da pulseira, o envio em lote, o reconhecimento e o atendimento com auditoria, as chaves por
-> dispositivo e o expurgo da fila. A figura do relatório entregue é a de antes dessas mudanças.
+> rotas de [`api.md`](api.md) estão testadas: consultas, cadastro, resolução de alertas e relatórios. Desde
+> 2026-12-08, também testados ponta a ponta, com e sem TLS: o painel de leitura (quinto contêiner), o estado do hub
+> e da pulseira, o envio em lote, o reconhecimento e o atendimento com auditoria, as chaves por dispositivo e o
+> expurgo da fila. A figura do relatório é exportada do diagrama abaixo.
 
 ## Visão geral
 

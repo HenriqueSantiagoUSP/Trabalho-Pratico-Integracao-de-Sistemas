@@ -15,9 +15,9 @@ Nenhum serviço lê o banco do outro: os dados passam do SQLite para o PostgreSQ
 ## PostgreSQL: banco da API
 
 Porte do esquema da tarefa python sql, com o domínio do projeto integrativo (ILPI → quartos → sensores e idosos).
-Na branch `melhorias` (2026-12-08) entraram mais quatro tabelas (auditoria dos alertas, estado do hub e da pulseira,
-chaves por dispositivo), o estado `reconhecido` e o atendimento no alerta, e o detalhe em `JSONB`. O MER do relatório
-entregue mostra as 9 tabelas de antes.
+Em 2026-12-08 entraram mais quatro tabelas (auditoria dos alertas, estado do hub e da pulseira, chaves por
+dispositivo), o estado `reconhecido` e o atendimento no alerta, e o detalhe em `JSONB`. O MER do relatório, gerado
+dos DDLs, mostra as 13.
 
 ```mermaid
 erDiagram
@@ -174,7 +174,7 @@ erDiagram
 (ocorrido_em)` (a retenção apaga pelas mais antigas), `alerta (id_quarto, inicio)` e `alerta_evento (id_alerta,
 id_evento)`.
 
-**Tipos escolhidos na branch `melhorias`:** `detalhe` em `JSONB`, porque o hub do projeto manda um objeto (a P(queda)
+**Tipos escolhidos nas melhorias de 2026-12-08:** `detalhe` em `JSONB`, porque o hub do projeto manda um objeto (a P(queda)
 fica consultável direto, `detalhe->>'prob'`); o estado dos dispositivos só com o último valor (o histórico fica no
 InfluxDB do projeto); a chave por dispositivo guardada como SHA-256, porque o banco não precisa da chave, só de
 reconhecê-la. Um volume criado antes dessas mudanças precisa ser recriado (`python subir.py --do-zero`); a API e o

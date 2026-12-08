@@ -20,8 +20,9 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
   (fora do git): `Dimitri_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`, `Henrique_Santiago.zip`.
   - Antes, conferir o nome completo de cada um (o enunciado pede `Nome_Completo_Do_Aluno.zip`) e renomear, se
     preciso.
-  - Os ZIPs foram refeitos em 2026-12-07 (relatório com o Postman) e em 2026-12-08 (seta do MER): quem já tiver
-    entregue um ZIP anterior precisa reenviar, para os três terem o mesmo PDF.
+  - Os ZIPs foram refeitos em 2026-12-07 (relatório com o Postman) e duas vezes em 2026-12-08 (seta do MER; depois,
+    as melhorias na `main`, com o relatório refeito): quem já tiver entregue um ZIP anterior precisa reenviar, para
+    os três terem o mesmo PDF.
   - Cada ZIP tem o `.env` e o mesmo PDF (`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), que não pode ser alterado depois de um integrante entregar.
 
 ## Revisão do grupo
@@ -32,19 +33,12 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
   2. refazer os três ZIPs;
   3. fazer o push.
 
-## Branch `melhorias` (depois da entrega)
+## Projeto integrativo
 
-As melhorias levantadas na integração com o projeto integrativo estão feitas e verificadas na branch `melhorias`
-(2026-12-08; ver Concluído). A `main`, o relatório e os ZIPs continuam como entregues.
-
-- [ ] **Depois da entrega (2026-12-09), decidir o merge da `melhorias` na `main`.** Antes do merge:
-  - recriar os volumes (`python subir.py --do-zero`): o esquema dos dois bancos mudou;
-  - o relatório entregue não muda (ele descreve a `main` de 2026-12-08); se o grupo quiser um relatório novo,
-    acrescentar posições para as tabelas novas em `relatorio/gerar_mer.py` (hoje ele desenha só as 9 de antes) e
-    exportar de novo a figura da arquitetura (`relatorio/exportar_figura.py`), que passa a ter o painel.
-- [ ] **Depois do merge, copiar de novo para o projeto integrativo** a parte que ele guarda deste repositório (a API
-  sem os testes, os dois DDL e a fila de envio do controlador), como diz o item da integração em Concluído. A ponte
-  do projeto passa a poder mandar o `detalhe` como objeto e o estado dos dispositivos (`POST /estados/…`).
+- [ ] **Copiar de novo para o projeto integrativo** a parte que ele guarda deste repositório (a API sem os testes, os
+  dois DDL e a fila de envio do controlador), como diz o item da integração em Concluído: o esquema mudou em
+  2026-12-08, e o banco de lá precisa ser recriado. A ponte do projeto passa a poder mandar o `detalhe` como objeto e
+  o estado dos dispositivos (`POST /estados/…`).
 
 ## Futuro (sem data)
 
@@ -55,6 +49,9 @@ As melhorias levantadas na integração com o projeto integrativo estão feitas 
 
 ## Concluído
 
+- [x] **2026-12-08 — Melhorias na `main`, com o relatório, o PDF e os ZIPs refeitos.** Merge por fast-forward da
+  branch `melhorias`; relatório atualizado para o sistema novo (5 páginas); `.env` com os nomes novos; PDF e ZIPs
+  refeitos. Como foi verificado: em `estado.md`.
 - [x] **2026-12-08 — Branch `melhorias`: as melhorias levantadas na integração com o projeto integrativo.**
   - Modelo: `alerta.detalhe` em `JSONB`; estado `reconhecido`, atendimento à parte (`atendido_em`) e auditoria
     (`alerta_evento`); o dia do histórico e dos ocupantes no fuso da ILPI (`FUSO_HORARIO`); o último estado do hub e

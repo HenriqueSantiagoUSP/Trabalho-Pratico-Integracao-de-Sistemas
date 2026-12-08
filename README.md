@@ -24,9 +24,6 @@ situação das ILPIs. Cada parte roda no seu contêiner, orquestrada pelo **Dock
 
 ![Arquitetura: dois controladores (SQLite + HTTPie), a API (Flask) e o PostgreSQL, cada um em seu contêiner](relatorio/figuras/arquitetura.png)
 
-A figura é a do relatório entregue; o painel de leitura (quinto contêiner) veio depois e está no diagrama de
-[`docs/arquitetura.md`](docs/arquitetura.md).
-
 A API exige o cabeçalho `X-API-Key` em toda rota, menos `GET /saude`. Cada chave tem um papel:
 
 | Papel | Variável no `.env` | Pode |

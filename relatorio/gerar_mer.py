@@ -16,17 +16,22 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 # posição (x, y) do canto superior de cada caixa, em cm, e as setas que precisam de caminho próprio
 LAYOUT_POSTGRES = {
-    "ilpi": (8.4, 0.0), "cuidador": (2.6, -2.4), "quarto": (8.4, -2.4), "sensor": (14.2, -2.4),
-    "alerta": (2.6, -5.2), "idoso": (8.4, -5.4), "leitura": (14.2, -5.4),
-    "historico_quarto": (8.4, -8.4), "pulseira": (2.6, -10.6),
+    "cuidador": (2.6, 0.0), "ilpi": (8.4, 0.0), "chave_api": (14.2, 0.0),
+    "alerta_evento": (2.6, -3.1), "quarto": (8.4, -3.1), "estado_hub": (14.2, -3.6),
+    "alerta": (2.6, -6.3), "idoso": (8.4, -6.3), "sensor": (14.2, -6.3),
+    "historico_quarto": (8.4, -9.6), "leitura": (14.2, -9.0),
+    "pulseira": (2.6, -11.8), "estado_pulseira": (9.2, -12.5),
 }
 CAMINHOS_POSTGRES = {
     # historico_quarto -> quarto contorna idoso pela direita e chega embaixo, longe da seta que vem de sensor
     ("historico_quarto", "quarto"): "(historico_quarto.east) -- ++(0.45,0) |- ([yshift=5pt]quarto.south east)",
     # pulseira -> idoso contorna alerta pela direita e entra em idoso pela esquerda, na altura de id_idoso
     ("pulseira", "idoso"): "(pulseira.east) -- ++(0.9,0) |- ([yshift=6pt]idoso.west)",
+    # alerta -> cuidador passa pela esquerda de alerta_evento, que fica entre os dois
+    ("alerta", "cuidador"): "([yshift=-10pt]alerta.north west) -- ++(-0.4,0) |- (cuidador.west)",
 }
-LAYOUT_SQLITE = {"hub": (1.9, 0.0), "sensor": (6.0, 0.0), "leitura": (10.6, 0.0), "alerta": (15.0, 0.0)}
+LAYOUT_SQLITE = {"hub": (1.9, 0.0), "sensor": (6.0, 0.0), "leitura": (10.6, 0.0), "alerta": (15.0, 0.0),
+                 "estado": (3.9, -2.3)}
 
 
 def ler_tabelas(caminho: Path) -> dict[str, list[dict]]:

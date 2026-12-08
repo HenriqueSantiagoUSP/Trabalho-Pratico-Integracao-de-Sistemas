@@ -1,24 +1,33 @@
 % Gerado por relatorio/gerar_mer.py a partir de sql/: não edite à mão.
 \begin{tikzpicture}[tabela/.style={draw, rectangle, inner sep=1.5pt, anchor=north, fill=white, font=\scriptsize}, fk/.style={-{Stealth[length=4pt]}, draw=black!55, thin}]
+\node[tabela] (cuidador) at (2.6,0.0) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{cuidador}}\\ \hline \underline{id\_cuidador} & integer & PK\\ id\_ilpi & integer & FK\\ nome & text & \\ telegram\_id & text & UK, N\\\end{tabular}};
 \node[tabela] (ilpi) at (8.4,0.0) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{ilpi}}\\ \hline \underline{id\_ilpi} & integer & PK\\ nome & text & \\ site & text & UK\\ endereco & text & \\\end{tabular}};
-\node[tabela] (cuidador) at (2.6,-2.4) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{cuidador}}\\ \hline \underline{id\_cuidador} & integer & PK\\ id\_ilpi & integer & FK\\ nome & text & \\ telegram\_id & text & UK, N\\\end{tabular}};
-\node[tabela] (quarto) at (8.4,-2.4) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{quarto}}\\ \hline \underline{id\_quarto} & integer & PK\\ id\_ilpi & integer & U1, FK\\ codigo & text & U1\\ capacidade & integer & \\\end{tabular}};
-\node[tabela] (sensor) at (14.2,-2.4) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{sensor}}\\ \hline \underline{id\_sensor} & integer & PK\\ id\_quarto & integer & U1, FK\\ tipo & text & U1\\ lugar & text & U1\\ modelo & text & \\\end{tabular}};
-\node[tabela] (alerta) at (2.6,-5.2) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{alerta}}\\ \hline \underline{id\_alerta} & integer & PK\\ id\_origem & text & U1\\ id\_quarto & integer & U1, FK\\ tipo & text & \\ estado & text & \\ inicio & timestamptz & \\ fim & timestamptz & N\\ detalhe & text & N\\ id\_idoso & integer & FK, N\\ id\_pulseira & text & FK, N\\ id\_cuidador & integer & FK, N\\ recebido\_em & timestamptz & \\ atualizado\_em & timestamptz & \\\end{tabular}};
-\node[tabela] (idoso) at (8.4,-5.4) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{idoso}}\\ \hline \underline{id\_idoso} & integer & PK\\ nome & text & \\ data\_nascimento & date & \\ id\_quarto & integer & FK, N\\\end{tabular}};
-\node[tabela] (leitura) at (14.2,-5.4) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{leitura}}\\ \hline \underline{id\_leitura} & bigint & PK\\ id\_origem & uuid & UK\\ id\_sensor & integer & FK\\ ocorrido\_em & timestamptz & \\ recebido\_em & timestamptz & \\ estado & text & N\\ valor & double precision & N\\\end{tabular}};
-\node[tabela] (historico_quarto) at (8.4,-8.4) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{historico\_quarto}}\\ \hline \underline{id\_registro} & integer & PK\\ id\_idoso & integer & FK\\ id\_quarto & integer & FK\\ data\_entrada & date & \\ data\_saida & date & N\\\end{tabular}};
-\node[tabela] (pulseira) at (2.6,-10.6) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{pulseira}}\\ \hline \underline{id\_pulseira} & text & PK\\ id\_idoso & integer & FK, UK, N\\\end{tabular}};
+\node[tabela] (chave_api) at (14.2,0.0) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{chave\_api}}\\ \hline \underline{id\_chave} & integer & PK\\ nome & text & \\ papel & text & \\ id\_quarto & integer & FK, N\\ hash & text & UK\\ prefixo & text & \\ criada\_em & timestamptz & \\ revogada\_em & timestamptz & N\\\end{tabular}};
+\node[tabela] (alerta_evento) at (2.6,-3.1) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{alerta\_evento}}\\ \hline \underline{id\_evento} & bigint & PK\\ id\_alerta & integer & FK\\ evento & text & \\ origem & text & \\ id\_cuidador & integer & FK, N\\ ocorrido\_em & timestamptz & \\ registrado\_em & timestamptz & \\\end{tabular}};
+\node[tabela] (quarto) at (8.4,-3.1) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{quarto}}\\ \hline \underline{id\_quarto} & integer & PK\\ id\_ilpi & integer & U1, FK\\ codigo & text & U1\\ capacidade & integer & \\\end{tabular}};
+\node[tabela] (estado_hub) at (14.2,-3.6) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{estado\_hub}}\\ \hline \underline{id\_quarto} & integer & PK, FK\\ estado & text & \\ fw & text & N\\ ocorrido\_em & timestamptz & \\ recebido\_em & timestamptz & \\\end{tabular}};
+\node[tabela] (alerta) at (2.6,-6.3) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{alerta}}\\ \hline \underline{id\_alerta} & integer & PK\\ id\_origem & text & U1\\ id\_quarto & integer & U1, FK\\ tipo & text & \\ estado & text & \\ inicio & timestamptz & \\ fim & timestamptz & N\\ detalhe & jsonb & N\\ id\_idoso & integer & FK, N\\ id\_pulseira & text & FK, N\\ id\_cuidador & integer & FK, N\\ reconhecido\_em & timestamptz & N\\ atendido\_em & timestamptz & N\\ recebido\_em & timestamptz & \\ atualizado\_em & timestamptz & \\\end{tabular}};
+\node[tabela] (idoso) at (8.4,-6.3) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{idoso}}\\ \hline \underline{id\_idoso} & integer & PK\\ nome & text & \\ data\_nascimento & date & \\ id\_quarto & integer & FK, N\\\end{tabular}};
+\node[tabela] (sensor) at (14.2,-6.3) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{sensor}}\\ \hline \underline{id\_sensor} & integer & PK\\ id\_quarto & integer & U1, FK\\ tipo & text & U1\\ lugar & text & U1\\ modelo & text & \\\end{tabular}};
+\node[tabela] (historico_quarto) at (8.4,-9.6) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{historico\_quarto}}\\ \hline \underline{id\_registro} & integer & PK\\ id\_idoso & integer & FK\\ id\_quarto & integer & FK\\ data\_entrada & date & \\ data\_saida & date & N\\\end{tabular}};
+\node[tabela] (leitura) at (14.2,-9.0) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{leitura}}\\ \hline \underline{id\_leitura} & bigint & PK\\ id\_origem & uuid & UK\\ id\_sensor & integer & FK\\ ocorrido\_em & timestamptz & \\ recebido\_em & timestamptz & \\ estado & text & N\\ valor & double precision & N\\\end{tabular}};
+\node[tabela] (pulseira) at (2.6,-11.8) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{pulseira}}\\ \hline \underline{id\_pulseira} & text & PK\\ id\_idoso & integer & FK, UK, N\\\end{tabular}};
+\node[tabela] (estado_pulseira) at (9.2,-12.5) {\begin{tabular}{@{}l l l@{}}\multicolumn{3}{c}{\textbf{estado\_pulseira}}\\ \hline \underline{id\_pulseira} & text & PK, FK\\ estado & text & \\ bateria\_mv & integer & N\\ rssi & integer & N\\ atividade & double precision & N\\ ocorrido\_em & timestamptz & \\ recebido\_em & timestamptz & \\\end{tabular}};
 \draw[fk] (cuidador) -- (ilpi);
+\draw[fk] (chave_api) -- (quarto);
+\draw[fk] (alerta_evento) -- (alerta);
+\draw[fk] (alerta_evento) -- (cuidador);
 \draw[fk] (quarto) -- (ilpi);
-\draw[fk] (sensor) -- (quarto);
+\draw[fk] (estado_hub) -- (quarto);
 \draw[fk] (alerta) -- (quarto);
 \draw[fk] (alerta) -- (idoso);
 \draw[fk] (alerta) -- (pulseira);
-\draw[fk] (alerta) -- (cuidador);
+\draw[fk] ([yshift=-10pt]alerta.north west) -- ++(-0.4,0) |- (cuidador.west);
 \draw[fk] (idoso) -- (quarto);
-\draw[fk] (leitura) -- (sensor);
+\draw[fk] (sensor) -- (quarto);
 \draw[fk] (historico_quarto) -- (idoso);
 \draw[fk] (historico_quarto.east) -- ++(0.45,0) |- ([yshift=5pt]quarto.south east);
+\draw[fk] (leitura) -- (sensor);
 \draw[fk] (pulseira.east) -- ++(0.9,0) |- ([yshift=6pt]idoso.west);
+\draw[fk] (estado_pulseira) -- (pulseira);
 \end{tikzpicture}

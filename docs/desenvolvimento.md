@@ -100,7 +100,7 @@ uv export --only-group painel --no-hashes --no-emit-project -o painel/requiremen
 | Onde | O quê | Como rodar |
 |---|---|---|
 | `tests/` | DDLs de `sql/` (o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real) e as conferências de segurança do repositório (SQL só com parâmetros, `.env-example`, portas, `.env` fora do git) | `uv run pytest` |
-| `api/tests/`, `controlador/tests/`, `painel/tests/` | testes de cada aplicação (a partir da Fase 2); o que a branch `melhorias` acrescentou à API está em `api/tests/test_melhorias.py` | `uv run pytest` |
+| `api/tests/`, `controlador/tests/`, `painel/tests/` | testes de cada aplicação (a partir da Fase 2); o que as melhorias de 2026-12-08 acrescentaram à API está em `api/tests/test_melhorias.py` | `uv run pytest` |
 | `postman/` | coleção do Postman: o contrato de [`api.md`](api.md) contra a API no ar (Compose), de fora, como um cliente; cria uma ILPI própria e a apaga no fim | `python testar_postman.py` (Postman CLI) |
 
 Os testes de integração (PostgreSQL) só rodam com a variável `TESTE_DATABASE_URL`. Eles criam um schema próprio e o

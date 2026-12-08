@@ -10,7 +10,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
-| 2026-12-08 | branch `melhorias` | as melhorias levantadas na integração com o projeto: detalhe em JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por dispositivo, expurgo da fila, painel, TLS opcional |
+| 2026-12-08 | melhorias, na `main` antes da entrega | as melhorias levantadas na integração com o projeto: detalhe em JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por dispositivo, expurgo da fila, painel, TLS opcional; relatório (5 páginas), PDF e ZIPs refeitos |
 | 2026-12-07 | testes com o Postman | coleção do Postman com as asserções do contrato, rodada pelo Postman CLI contra a API no ar |
 | 2026-12-04 | Fase 6 | scripts auxiliares em Python, README final com exemplos verificados, relatório em LaTeX (4 páginas) com o MER gerado dos DDLs, reprodução limpa a partir de um clone |
 | 2026-12-04 | Fase 5 | chaves por papel com 403, matriz de testes gerada das rotas, conferências de segurança automáticas, limite de corpo |
@@ -27,7 +27,7 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 | Base de código | reaproveitar a tarefa python sql (esquema, entidades, DAOs, API, gerador) | [Herdado da tarefa](#herdado-da-tarefa-python-sql) |
 | Prazo | entrega na quarta, 2026-12-09 | [`roadmap.md`](roadmap.md#calendário-até-a-entrega) |
 | Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; chave por papel com 403; chave natural do sensor; uma requisição por leitura; gunicorn; `flask popular`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
-| Melhorias depois da entrega | numa branch à parte (`melhorias`), sem mexer na `main`, no relatório nem nos ZIPs; o merge fica para depois da entrega | [Melhorias](#melhorias-branch-melhorias-2026-12-08) |
+| Melhorias de 2026-12-08 | ~~numa branch à parte, com o merge depois da entrega~~ (trocado em 2026-12-08): na `main` antes da entrega, com o relatório, o PDF e os ZIPs refeitos | [Melhorias](#melhorias-2026-12-08) |
 | Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 9 tabelas e SQLite com 4 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
 | Python | 3.12 no host (uv) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | Dependências | uv no host (`pyproject.toml` + `uv.lock`); `requirements.txt` de cada aplicação gerado do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
@@ -252,14 +252,16 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 | Sem teste novo no pytest | o relatório entregue cita a contagem do pytest (189); a coleção é uma verificação à parte, de ponta a ponta |
 | A coleção entra na seção Verificação do relatório (PDF e ZIPs refeitos em 2026-12-07) | mostra um teste do contrato feito de fora da aplicação; o relatório continua com 4 páginas |
 
-## Melhorias (branch `melhorias`, 2026-12-08)
+## Melhorias (2026-12-08)
 
 Levantadas ao ligar este banco à central do projeto integrativo ([`pendencias.md`](pendencias.md)), feitas depois de
-a entrega estar pronta.
+a entrega estar pronta: primeiro numa branch à parte (`melhorias`), depois trazidas para a `main` antes da entrega.
 
 | Decisão | Por quê |
 |---|---|
-| Tudo numa branch à parte; a `main`, o relatório e os ZIPs ficam como entregues | o relatório descreve o sistema entregue (MER gerado dos DDLs, 189 testes, rotas); mudar a `main` na véspera da entrega arriscaria quebrar o que foi conferido e deixaria o relatório desatualizado |
+| ~~Tudo numa branch à parte; a `main`, o relatório e os ZIPs ficam como entregues~~ (trocado em 2026-12-08) | o relatório descrevia o sistema entregue (MER gerado dos DDLs, 189 testes, rotas); mudar a `main` sem refazê-lo deixaria relatório e repositório divergentes |
+| Na `main` antes da entrega, com o relatório refeito (decisão do grupo, 2026-12-08) | o código atende a todos os requisitos do enunciado; com o relatório atualizado (MER com as 13 tabelas, figura com o painel, rotas, fluxo do controlador e verificação), repositório e PDF voltam a coincidir. Merge por fast-forward. Quem já tiver entregue um ZIP anterior reenvia |
+| Relatório em 5 páginas: a tabela de rotas pode quebrar entre páginas (`xltabular`) e os MERs ficam na seção deles (`[H]`, o do SQLite antes do do PostgreSQL) | com 22 linhas, a tabela não cabia no fim de uma página e transbordava; e, como ela ocupava a página seguinte inteira, os MERs flutuavam para depois da Verificação |
 | `alerta.detalhe` em `JSONB`, aceitando objeto ou texto | o hub do projeto manda um objeto (`{"a2", "prob"}` na queda); em `JSONB` a P(queda) é consultável direto. O texto continua aceito, para clientes antigos |
 | Estado `reconhecido` só pela API; o hub continua com ativo, resolvido e cancelado | é o protocolo do projeto: o hub não sabe de cuidador. Reenviar `ativo` de um alerta reconhecido não muda nada |
 | O atendimento à parte do estado (`atendido_em`, `id_cuidador`) | antes, "resolvido" misturava "a condição acabou" (hub) e "um cuidador atendeu"; se o hub encerrasse antes, a resolução do cuidador dava 409 e o atendimento sumia do relatório. Agora o cuidador registra o atendimento sem mudar o estado nem o fim do hub |

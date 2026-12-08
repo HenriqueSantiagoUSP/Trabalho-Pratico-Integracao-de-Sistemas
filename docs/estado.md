@@ -15,10 +15,11 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
-**Branch `melhorias` (2026-12-08):** as melhorias levantadas na integração com o projeto integrativo estão feitas e
-verificadas numa branch à parte (detalhe em JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos
-dispositivos, retenção, lote, chaves por dispositivo, expurgo da fila, painel de leitura, TLS opcional). A `main`,
-o relatório e os ZIPs continuam como entregues; o merge fica para depois da entrega ([`pendencias.md`](pendencias.md)).
+**Melhorias na `main` (2026-12-08):** as melhorias levantadas na integração com o projeto integrativo (detalhe em
+JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por
+dispositivo, expurgo da fila, painel de leitura, TLS opcional) estão na `main`. O relatório foi refeito para o
+sistema novo (5 páginas), e o PDF e os três ZIPs também; quem já tiver entregue reenvia
+([`pendencias.md`](pendencias.md)).
 
 **Testes com o Postman (2026-12-07):** a coleção de `postman/` (75 requisições, 218 asserções tiradas do contrato)
 passa contra o Compose, com `python testar_postman.py`. O relatório cita a coleção na seção Verificação; o PDF e os
@@ -85,6 +86,23 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 | 7 | Entrega (GitHub, PDF, ZIPs) | pronto; falta o envio dos ZIPs por cada integrante | clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py`, 189 testes (diário de 2026-12-04) |
 
 ## Diário
+
+### 2026-12-08 — Melhorias na `main`; relatório, PDF e ZIPs refeitos
+
+- **Objetivo:** levar as melhorias da branch `melhorias` para a `main` antes da entrega e deixar o relatório e os
+  ZIPs coerentes com o sistema novo (decisão do grupo).
+- **Feito:**
+  - merge por fast-forward da `melhorias` na `main`;
+  - relatório: cinco contêineres e o painel na descrição; figura da arquitetura exportada de novo (com o painel);
+    tabela de interfaces com o painel e o TLS; MER gerado com as 13 tabelas do PostgreSQL e as 5 do SQLite (posições
+    novas em `gerar_mer.py`); rotas novas, autenticação com chaves por dispositivo, fluxo com estados, lote e
+    expurgo; verificação com 238 testes e a coleção do Postman de 104 requisições;
+  - paginação: a tabela de rotas agora pode quebrar entre páginas (`xltabular`), porque transbordava no fim da
+    página; os MERs ficam na seção 3 (`[H]`), o do SQLite antes do do PostgreSQL, em vez de flutuarem para depois da
+    Verificação;
+  - `.env` com os quatro nomes novos do `.env-example` (em branco: valem os padrões); PDF copiado para o nome padrão
+    e os três ZIPs refeitos;
+  - docs: o que dizia "na branch" passou a dizer "na `main`".
 
 ### 2026-12-08 — Branch `melhorias`
 

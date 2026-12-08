@@ -109,8 +109,8 @@ Exemplos HTTPie neste documento usam `$API_KEY` (bash). No PowerShell: `X-API-Ke
 
 *testado* = testes automáticos (`api/tests/`) e ponta a ponta no Compose (leituras na Fase 2, alertas na Fase 3, o
 resto na Fase 4, 2026-12-04). Desde 2026-12-07, também pela coleção do Postman (`postman/`, `testar_postman.py`),
-contra a API no ar. As rotas da branch `melhorias` (lote, reconhecimento, eventos, estados, chaves), em
-2026-12-08: `api/tests/test_melhorias.py`, Compose (também com TLS) e coleção do Postman.
+contra a API no ar. As rotas acrescentadas em 2026-12-08 (lote, reconhecimento, eventos, estados, chaves):
+`api/tests/test_melhorias.py`, Compose (também com TLS) e coleção do Postman.
 
 ## Saúde
 
