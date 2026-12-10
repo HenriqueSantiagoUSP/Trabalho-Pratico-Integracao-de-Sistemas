@@ -87,6 +87,23 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-09 — Coleção do Postman também sem o Postman CLI
+
+- **Objetivo:** rodar a coleção do Postman sem instalar o Postman CLI, só com o Docker, como o resto do projeto.
+- **Feito:** `testar_postman.py` com dois executores: o Postman CLI, se estiver no PATH; senão (ou com `--newman`),
+  o Newman num contêiner descartável da imagem oficial `postman/newman:6-alpine`, na rede do Compose, contra
+  `http://api:5000` (com `--tls`, `https://api:5000` e o certificado da autoridade local montado). README e docs
+  atualizados; o relatório não muda (continua verdade que a coleção roda pelo Postman CLI).
+- **Verificado:**
+  - Postman CLI: 104 requisições, 306 asserções, nenhuma falha;
+  - `--newman`: 104 e 306, nenhuma falha;
+  - sem o Postman CLI no PATH, o script escolhe o Newman sozinho; com `-i "01 Saúde e autenticação"`, 9 requisições
+    e 27 asserções (o `-i` vira `--folder`);
+  - erro plantado no Newman (a chave de administração no lugar da do controlador): falham exatamente as 3
+    asserções de 403, código de saída 1;
+  - com TLS (`gerar_certificados.py`, `subir.py --tls`): Postman CLI e Newman, 306 de 306 cada; depois, a pilha de
+    volta sem TLS, conferência "tudo confere", certificados apagados.
+
 ### 2026-12-08 — Melhorias na `main`; relatório, PDF e ZIPs refeitos
 
 - **Objetivo:** levar as melhorias da branch `melhorias` para a `main` antes da entrega e deixar o relatório e os

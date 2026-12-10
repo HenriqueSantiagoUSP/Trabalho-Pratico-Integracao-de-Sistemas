@@ -251,6 +251,7 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 | O ambiente versionado (`postman/ilpi.postman_environment.json`) tem as chaves em branco | o mesmo princípio do `.env-example` |
 | Sem teste novo no pytest | o relatório entregue cita a contagem do pytest (189); a coleção é uma verificação à parte, de ponta a ponta |
 | A coleção entra na seção Verificação do relatório (PDF e ZIPs refeitos em 2026-12-07) | mostra um teste do contrato feito de fora da aplicação; o relatório continua com 4 páginas |
+| Sem o Postman CLI, o `testar_postman.py` roda a coleção no Newman, num contêiner da imagem oficial `postman/newman` (2026-12-09) | quem reproduz quase nunca tem o Postman CLI; o resto do projeto só pede Docker e Python (o `demonstrar.py` usa o HTTPie que já está no contêiner do controlador). O Newman roda o mesmo arquivo v2.1, na rede do Compose, e dá o mesmo resultado. Com o Postman CLI instalado, ele continua sendo o usado (o relatório o cita) |
 
 ## Melhorias (2026-12-08)
 

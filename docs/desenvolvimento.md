@@ -66,8 +66,9 @@ PostgreSQL roda em contêiner.
 - **Painel na 5002 do host:** a 5001 fica livre para a cópia desta API que roda no Compose do projeto integrativo.
 - Portas publicadas só em `127.0.0.1`: nada fica exposto na rede local.
 - **HTTPie no host:** `uv run http …` (grupo `dev`). No contêiner do controlador ele vem do `requirements.txt`.
-- **Postman CLI** (opcional, só para `testar_postman.py`): [instalação](https://learning.postman.com/docs/postman-cli/postman-cli-installation/). Não precisa de login
-  para rodar a coleção do repositório.
+- **Postman CLI** (opcional): [instalação](https://learning.postman.com/docs/postman-cli/postman-cli-installation/). Não
+  precisa de login para rodar a coleção do repositório. Sem ele, o `testar_postman.py` roda a coleção no Newman, num
+  contêiner (`postman/newman:6-alpine`, baixada na primeira vez).
 - **openssl** (opcional, só para `gerar_certificados.py`, o TLS): vem com o Git para Windows (rode pelo Git Bash), o
   macOS e as distribuições Linux.
 
@@ -101,7 +102,7 @@ uv export --only-group painel --no-hashes --no-emit-project -o painel/requiremen
 |---|---|---|
 | `tests/` | DDLs de `sql/` (o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real) e as conferências de segurança do repositório (SQL só com parâmetros, `.env-example`, portas, `.env` fora do git) | `uv run pytest` |
 | `api/tests/`, `controlador/tests/`, `painel/tests/` | testes de cada aplicação (a partir da Fase 2); o que as melhorias de 2026-12-08 acrescentaram à API está em `api/tests/test_melhorias.py` | `uv run pytest` |
-| `postman/` | coleção do Postman: o contrato de [`api.md`](api.md) contra a API no ar (Compose), de fora, como um cliente; cria uma ILPI própria e a apaga no fim | `python testar_postman.py` (Postman CLI) |
+| `postman/` | coleção do Postman: o contrato de [`api.md`](api.md) contra a API no ar (Compose), de fora, como um cliente; cria uma ILPI própria e a apaga no fim | `python testar_postman.py` (Postman CLI no host ou, sem ele, Newman em contêiner) |
 
 Os testes de integração (PostgreSQL) só rodam com a variável `TESTE_DATABASE_URL`. Eles criam um schema próprio e o
 apagam no fim, sem tocar no resto do banco. Para rodá-los sem o Compose, suba um PostgreSQL descartável na 5433
@@ -121,8 +122,10 @@ leitura apagada no PostgreSQL, por exemplo) também se desfaz no fim: senão a p
 
 **Coleção do Postman:** a fonte é `postman/ilpi.postman_collection.json` (formato v2.1). Para mudá-la, edite no
 aplicativo do Postman e exporte por cima do arquivo, ou edite o JSON. As asserções saem de [`api.md`](api.md),
-não do código. Ao exportar o ambiente, deixe as chaves em branco. O `testar_postman.py` passa
-`--no-report-events`, para a execução não sair da máquina.
+não do código. Ao exportar o ambiente, deixe as chaves em branco. O `testar_postman.py` usa o Postman CLI, se
+estiver no PATH, com `--no-report-events`, para a execução não sair da máquina; senão (ou com `--newman`), roda o
+Newman num contêiner descartável na rede da API (`docker compose ps -q api` → `docker inspect`), com `postman/` só
+para leitura, contra `http://api:5000`. O `-i "pasta"` do Postman CLI vira `--folder "pasta"` no Newman.
 
 ## Docker Compose
 

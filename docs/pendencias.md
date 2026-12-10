@@ -49,6 +49,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Concluído
 
+- [x] **2026-12-09 — Coleção do Postman também sem o Postman CLI** (Newman em contêiner). Verificado: os dois
+  executores com 306 de 306, também com TLS; erro plantado pego no Newman. Detalhes em `estado.md`.
 - [x] **2026-12-08 — Melhorias na `main`, com o relatório, o PDF e os ZIPs refeitos.** Merge por fast-forward da
   branch `melhorias`; relatório atualizado para o sistema novo (5 páginas); `.env` com os nomes novos; PDF e ZIPs
   refeitos. Como foi verificado: em `estado.md`.

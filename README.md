@@ -48,7 +48,7 @@ do próprio quarto.
 | Dados fictícios | Faker (`pt_BR`) |
 | Painel de leitura | Flask, servido pelo gunicorn |
 | Contêineres | Docker Compose: `db`, `api`, `controlador-101`, `controlador-102`, `painel`; TLS opcional (`docker-compose.tls.yml`) |
-| Desenvolvimento | uv (dependências e ambiente), pytest (testes), ruff (estilo), Postman CLI (testes da API no ar) |
+| Desenvolvimento | uv (dependências e ambiente), pytest (testes), ruff (estilo), coleção do Postman (testes da API no ar, pelo Postman CLI ou pelo Newman em contêiner) |
 
 ## Como reproduzir
 
@@ -59,7 +59,7 @@ pacote). Da raiz do repositório:
 python subir.py            # cria o .env se faltar, constrói as imagens, sobe tudo e espera a API ficar saudável
 python demonstrar.py       # demonstração da API com o HTTPie (veja abaixo)
 python conferir.py         # confere que tudo o que os controladores guardaram no SQLite chegou ao PostgreSQL
-python testar_postman.py   # testes da API com o Postman CLI (opcional; veja Testes)
+python testar_postman.py   # testes da API pela coleção do Postman (só precisa do Docker; veja Testes)
 docker compose down        # para tudo (os dados ficam nos volumes)
 ```
 
@@ -189,16 +189,20 @@ A coleção de [`postman/`](postman/) testa a API no ar como um cliente qualquer
 [`docs/api.md`](docs/api.md): 104 requisições e 306 asserções sobre chaves e papéis (401 e 403), cadastro, ingestão
 com reenvio e em lote, consultas, relatórios, reconhecimento e atendimento de alertas com auditoria, estado dos
 dispositivos, chaves por dispositivo, transferência e o limite de 64 KiB. Ela cria uma ILPI
-própria, faz tudo nela e a apaga no fim, sem tocar no cadastro inicial. Com o sistema no ar e o
-[Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-installation/) instalado:
+própria, faz tudo nela e a apaga no fim, sem tocar no cadastro inicial. Com o sistema no ar:
 
 ```
 python testar_postman.py                                     # a coleção inteira
 python testar_postman.py -i "03 Ingestão (chave do controlador)"   # só uma pasta
 python testar_postman.py --tls                               # com a API em HTTPS (python subir.py --tls)
+python testar_postman.py --newman                            # no contêiner do Newman, mesmo com o Postman CLI
 ```
 
-O script lê as chaves do `.env` e roda só na máquina: nada vai para a nuvem do Postman. No aplicativo do Postman,
+Não é preciso instalar nada além do Docker. Se o
+[Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-installation/) estiver instalado, o script o
+usa, no host; senão, roda a mesma coleção no **Newman** (o executor de coleções de código aberto do Postman), num
+contêiner descartável da imagem oficial `postman/newman`, dentro da rede do Compose, como os controladores. Os dois
+dão o mesmo resultado. O script lê as chaves do `.env` e roda só na máquina: nada vai para a nuvem do Postman. No aplicativo do Postman,
 importe `postman/ilpi.postman_collection.json` e `postman/ilpi.postman_environment.json` e preencha as três chaves
 no ambiente. O ambiente versionado fica com as chaves em branco, como o `.env-example`.
 
