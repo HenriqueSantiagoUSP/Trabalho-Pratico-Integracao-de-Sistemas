@@ -20,7 +20,8 @@ fazem o papel do hub:
 A API também atende consultas, o cadastro (ILPIs, quartos, sensores, idosos, pulseiras, cuidadores), o
 reconhecimento e o atendimento de alertas por um cuidador (com auditoria de cada mudança), o estado do hub e da
 pulseira e relatórios. Um **painel de leitura** (uma página Flask, cliente da API com a chave de consulta) mostra a
-situação das ILPIs. Cada parte roda no seu contêiner, orquestrada pelo **Docker Compose**:
+situação das ILPIs, e um contêiner de **expurgo** apaga periodicamente as leituras mais antigas que a retenção
+(90 dias por padrão). Cada parte roda no seu contêiner, orquestrada pelo **Docker Compose**:
 
 ![Arquitetura: dois controladores (SQLite + HTTPie), a API (Flask) e o PostgreSQL, cada um em seu contêiner](relatorio/figuras/arquitetura.png)
 
@@ -47,7 +48,7 @@ do próprio quarto.
 | Envio do controlador | HTTPie 3.2, chamado como subprocesso |
 | Dados fictícios | Faker (`pt_BR`) |
 | Painel de leitura | Flask, servido pelo gunicorn |
-| Contêineres | Docker Compose: `db`, `api`, `controlador-101`, `controlador-102`, `painel`; TLS opcional (`docker-compose.tls.yml`) |
+| Contêineres | Docker Compose: `db`, `api`, `controlador-101`, `controlador-102`, `painel`, `expurgo`; TLS opcional (`docker-compose.tls.yml`) |
 | Desenvolvimento | uv (dependências e ambiente), pytest (testes), ruff (estilo), coleção do Postman (testes da API no ar, pelo Postman CLI ou pelo Newman em contêiner) |
 
 ## Como reproduzir
@@ -160,7 +161,7 @@ Todas as rotas, campos e códigos estão em [`docs/api.md`](docs/api.md).
 ├── docs/                documentação: contrato da API, bancos, arquitetura, decisões, estado, pendências
 ├── relatorio/           enunciado, índice da entrega, relatório (LaTeX) e figuras
 ├── painel/              painel de leitura (visor/): página Flask, cliente da API; Dockerfile, requirements.txt, testes
-├── docker-compose.yml   os contêineres: db, api, controlador-101, controlador-102 e painel
+├── docker-compose.yml   os contêineres: db, api, controlador-101, controlador-102, painel e expurgo
 ├── docker-compose.tls.yml  opcional: a API em HTTPS (com gerar_certificados.py)
 ├── .env-example         nomes das variáveis de ambiente, sem valores
 ├── subir.py             script auxiliar: sobe o sistema
