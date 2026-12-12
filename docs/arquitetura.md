@@ -33,7 +33,7 @@ flowchart TB
             painel["painel de leitura<br/>Flask, chave de consulta"]
         end
         subgraph cexp["contêiner expurgo"]
-            expurgo["flask expurgar<br/>a cada INTERVALO_EXPURGO_HORAS"]
+            expurgo["flask expurgar<br/>a cada 24 h (padrão)"]
         end
         subgraph cdb["contêiner db"]
             pg[("PostgreSQL 17<br/>(volume próprio)")]

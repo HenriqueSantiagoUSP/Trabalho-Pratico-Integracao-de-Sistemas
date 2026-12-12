@@ -27,8 +27,8 @@
 % ---- entrega: link do repositório e equipe em ordem alfabética (a mesma do nome do PDF) ---------------------------
 \newcommand{\repositorio}{\url{https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas}}
 \newcommand{\equipe}{%
-  Dimitri Garcia (NUSP 16862224) \quad Henrique Guimarães Margarido (NUSP 5797753) \quad
-  Henrique Santiago (NUSP 16872729)}
+  \mbox{Dimitri de Moura Garcia (NUSP 16862224)} \quad \mbox{Henrique Guimarães Margarido (NUSP 5797753)} \quad
+  \mbox{Henrique Santiago (NUSP 16872729)}}
 % ---------------------------------------------------------------------------------------------------------------
 
 \newcommand{\cod}[1]{\texttt{#1}}
@@ -46,7 +46,7 @@
 
 O projeto integrativo do grupo é uma rede de sensores para monitorar idosos em ILPIs (Instituições de Longa
 Permanência para Idosos). Em cada quarto, um \emph{hub} (ESP32) lê as portas, a presença e a temperatura, recebe a
-pulseira do residente, que detecta quedas, e avisa a central. Este trabalho simula esse caminho com cinco contêineres
+pulseira do residente, que detecta quedas, e avisa a central. Este trabalho simula esse caminho com seis contêineres
 orquestrados pelo Docker Compose:
 
 \begin{itemize}
@@ -58,7 +58,9 @@ orquestrados pelo Docker Compose:
     de cada mudança), as chaves por dispositivo e relatórios;
   \item o \textbf{banco da aplicação} (\cod{db}), PostgreSQL~17, acessado só pela API, com o psycopg~3;
   \item o \textbf{painel de leitura} (\cod{painel}), uma página em Flask com os alertas em aberto, o estado dos
-    dispositivos e a temperatura de cada quarto, cliente da API com a chave de consulta.
+    dispositivos e a temperatura de cada quarto, cliente da API com a chave de consulta;
+  \item o \textbf{expurgo agendado} (\cod{expurgo}), com a imagem da API: a cada 24~h
+    (\cod{INTERVALO\_EXPURGO\_HORAS}; 0 desliga) apaga do PostgreSQL as leituras com mais de 90 dias.
 \end{itemize}
 
 Tecnologias: Python~3.12, Flask~3.1, gunicorn, PostgreSQL~17, SQLite, HTTPie~3.2, Faker, Docker Compose; no
@@ -81,7 +83,7 @@ Cliente-servidor em três camadas: o controlador é o cliente, a API concentra a
 dados. Cada serviço tem o próprio banco (o SQLite é só do controlador, o PostgreSQL só da API) e tudo passa pela API.
 Dentro dela, as camadas são rotas (HTTP/JSON) $\to$ validação $\to$ DAOs com SQL parametrizado $\to$ pool de
 conexões. A subida segue a saúde dos serviços: \cod{db} (\cod{pg\_isready}) $\to$ \cod{api} (\cod{GET /saude}) $\to$
-controladores e painel. Os dados ficam em volumes nomeados, e só a API (\cod{127.0.0.1:5000}), o painel
+controladores, painel e expurgo. Os dados ficam em volumes nomeados, e só a API (\cod{127.0.0.1:5000}), o painel
 (\cod{127.0.0.1:5002}) e o banco (\cod{127.0.0.1:5433}, para os testes) publicam portas, e só na própria máquina.
 Opcionalmente (\cod{docker-compose.tls.yml}), a API fala HTTPS, com um certificado de uma autoridade local que os
 controladores e o painel conferem.
@@ -96,6 +98,7 @@ controladores e o painel conferem.
   usuário $\to$ api & HTTP/1.1 + JSON & \cod{http://127.0.0.1:5000} & \cod{X-API-Key}, chave de administração ou consulta \\
   usuário $\to$ painel & HTTP/1.1 (navegador) & \cod{http://127.0.0.1:5002} & nenhuma (só na própria máquina) \\
   api $\to$ db & protocolo do PostgreSQL sobre TCP & \cod{db:5432} & usuário e senha do \cod{.env} \\
+  expurgo $\to$ db & protocolo do PostgreSQL sobre TCP & \cod{db:5432} & usuário e senha do \cod{.env} \\
   controlador $\to$ SQLite & arquivo local (\cod{sqlite3}) & \cod{/data/controlador.db} (volume) & -- \\
   \bottomrule
 \end{tabularx}
@@ -176,7 +179,8 @@ papel: \cod{API\_KEY}, administração, pode tudo; \cod{API\_KEY\_CONTROLADOR} s
 válida sem permissão para a operação: \textbf{403}. Sem \cod{API\_KEY} a API não sobe. Assim, o processo automático
 não usa a chave de administração. Além dessas, a administração cria chaves por dispositivo (\cod{/chaves}): o banco
 guarda só o SHA-256, a revogação vale na hora (401), e a chave de um hub só envia dados do próprio quarto (403 para
-outro). Os testes geram a matriz de permissões a partir da lista de rotas da própria aplicação, então uma rota nova
+outro). Contra a força bruta, um IP que erra a chave 20 vezes num minuto (\cod{LIMITE\_FALHAS\_CHAVE}) recebe
+\textbf{429}, com \cod{Retry-After}, até a janela passar, mesmo com a chave certa. Os testes geram a matriz de permissões a partir da lista de rotas da própria aplicação, então uma rota nova
 não escapa da verificação.
 
 \section{Fluxo do controlador: armazenamento local e transmissão}
@@ -210,14 +214,14 @@ não escapa da verificação.
   \item \textbf{Deduplicar no servidor.} Se a confirmação se perder, o reenvio é reconhecido pelo \cod{id\_origem} (ou
     por quarto + \cod{id\_origem}, no alerta): 200 sem duplicar.
   \item \textbf{Expurgar.} Uma vez por hora, sai do SQLite o que foi resolvido há mais de 7 dias; o PostgreSQL tem a
-    própria retenção (90 dias, aplicada pela API na partida).
+    própria retenção (90 dias, aplicada pela API na partida e pelo contêiner \cod{expurgo} a cada 24~h).
 \end{enumerate}
 
 \section{Verificação}
 
 \begin{itemize}
-  \item 238 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso, também em lote); a matriz de
-    chaves em todas as rotas; injeção de SQL; o painel; e, contra um PostgreSQL real, os DDLs, o cadastro, as
+  \item 254 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso, também em lote); a matriz de
+    chaves em todas as rotas; o limite de tentativas (429); injeção de SQL; o painel; e, contra um PostgreSQL real, os DDLs, o cadastro, as
     consultas, os relatórios, o reconhecimento e o atendimento com auditoria, o estado dos dispositivos e as chaves
     por dispositivo. Erros plantados (a trava do quarto da chave desligada; o 409 de volta no atendimento depois do
     hub) foram pegos pelos testes certos.

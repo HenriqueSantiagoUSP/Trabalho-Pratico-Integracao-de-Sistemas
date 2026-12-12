@@ -14,6 +14,12 @@ Níveis de verificação usados abaixo:
 
 ## Etapa atual
 
+**Expurgo agendado e limite de tentativas na `main` (2026-12-12):** os PRs #1 (contêiner `expurgo`) e #2 (429
+depois de chaves erradas demais) foram revisados, testados na pilha completa e juntados à `main`. O relatório foi
+refeito (5 páginas: seis contêineres, a figura da arquitetura com o `expurgo`, o 429 na autenticação, 254
+testes), e o PDF e os três ZIPs também; o do Dimitri passou a ter o nome completo, `Dimitri_de_Moura_Garcia.zip`.
+Quem já tiver entregue reenvia ([`pendencias.md`](pendencias.md)).
+
 **Melhorias na `main` (2026-12-08):** as melhorias levantadas na integração com o projeto integrativo (detalhe em
 JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por
 dispositivo, expurgo da fila, painel de leitura, TLS opcional) estão na `main`. O relatório foi refeito para o
@@ -66,7 +72,7 @@ leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas pron
 ([`banco.md`](banco.md)), DDLs em `sql/` testados e esqueleto uv.
 
 **Próximo passo:** só o envio. Cada integrante envia no e-Disciplinas o seu ZIP, que está em `entrega/` (fora do
-git). Antes, confirmar o nome completo no nome do ZIP. Se o grupo mudar algo depois da
+git), com o nome completo de cada um. Se o grupo mudar algo depois da
 revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md)).
 
 ## Situação por fase
@@ -83,6 +89,35 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 | 7 | Entrega (GitHub, PDF, ZIPs) | pronto; falta o envio dos ZIPs por cada integrante | clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py`, 189 testes (diário de 2026-12-04) |
 
 ## Diário
+
+### 2026-12-12 — Revisão dos PRs do expurgo e do limite de tentativas; relatório, PDF e ZIPs refeitos
+
+- **Objetivo:** revisar os PRs #1 (`expurgo-agendado`) e #2 (`limite-tentativas`) do Dimitri antes do merge e,
+  depois dele, deixar o relatório e a entrega de acordo com o código.
+- **Revisão** (Henrique Santiago): código lido inteiro e a pilha rodada para cada PR. Pedidos e atendidos: o
+  intervalo do expurgo sem conferência (0 rodava sem pausa; `1.5` reiniciava o contêiner sem parar); o comentário
+  de `RETENCAO_LEITURAS_DIAS`; `isascii()` no `LIMITE_FALHAS_CHAVE`; o 429 na ordem da tabela de códigos; e a nota
+  sobre os clientes do host dividirem a contagem. Merge dos dois com merge commit, para o commit do expurgo, que
+  também estava na branch do 429, entrar com o mesmo ID; as duas branches foram apagadas.
+- **Feito depois do merge:**
+  - `relatorio/figuras/arquitetura.png` exportada de novo, com o contêiner `expurgo` (no Mermaid de
+    `arquitetura.md`, o rótulo virou "a cada 24 h (padrão)", porque o nome da variável quebrava no meio);
+  - relatório: seis contêineres e o `expurgo` na descrição, na ordem de subida e na tabela de interfaces; o 429
+    na autenticação; a retenção agendada no fluxo; 254 testes na verificação; a equipe com o nome completo do
+    Dimitri (Dimitri de Moura Garcia);
+  - PDF no nome padrão e os três ZIPs refeitos; o do Dimitri renomeado para `Dimitri_de_Moura_Garcia.zip`.
+- **Verificado:**
+  - PR #1, na branch corrigida: 151 testes no PC e 238 com o PostgreSQL; `subir.py --do-zero` com os 6
+    contêineres; `demonstrar.py` 25 de 25; Postman 104 requisições e 306 asserções; `conferir.py` confere;
+    `flask expurgar` no contêiner; com o intervalo em 0, o expurgo fica parado com a mensagem; com `1.5` e `12h`,
+    sai com a mensagem de valor inválido; sem a variável, volta ao laço de 24 h;
+  - PR #2, já com a `main` juntada (a mesma árvore que entrou na `main`): 167 testes no PC e 254 com o
+    PostgreSQL; `ruff check` limpo; a mesma pilha, demonstração, Postman e conferência; com a janela zerada, 45
+    chaves erradas do host deram 40 vezes 401 (20 em cada worker do gunicorn) e 5 vezes 429; a chave certa logo
+    depois, 429 com `Retry-After: 60`; o `/saude`, 200; depois da janela, a chave certa voltou a 200;
+  - nenhum segredo do `.env` nos logs das duas pilhas;
+  - relatório: 5 páginas, nenhuma caixa estourando a margem, cada página conferida como imagem; o PDF sem
+    caminhos locais; o mesmo PDF (mesmo SHA-256) nos três ZIPs.
 
 ### 2026-12-11 — Limite de tentativas com chave errada
 
@@ -108,7 +143,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   - a coleção do Postman espera 401 em 5 requisições e a demonstração em 3: as duas ficam abaixo do limite;
   - não verificado aqui: a pilha completa no Compose (as imagens do Docker Hub não estavam acessíveis). Antes do
     merge, rodar `python subir.py`, `python demonstrar.py` e `python testar_postman.py`.
-- **Revisão (Henrique, 2026-12-12):** a pilha completa foi rodada por ele (6 contêineres, demonstração 25 de 25,
+- **Revisão (Henrique Santiago, 2026-12-12):** a pilha completa foi rodada por ele (6 contêineres, demonstração 25 de 25,
   Postman 306 de 306 duas vezes, `conferir.py` confere, 429 na pilha). Ajustes: `"²".isdigit()` é True e o `int()`
   quebrava sem a mensagem de `LIMITE_FALHAS_CHAVE` inválido (agora `isascii() and isdigit()`, com teste); a linha
   do 429 na tabela de códigos de `api.md` foi para depois da do 409; e `api.md` explica que os clientes do host
@@ -137,9 +172,9 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
     meia-noite de Brasília;
   - não verificado aqui: a pilha completa no Compose (as imagens do Docker Hub não estavam acessíveis). Antes do
     merge, rodar `python subir.py` e conferir `docker compose logs expurgo`.
-- **Falta:** exportar de novo `relatorio/figuras/arquitetura.png` com o contêiner novo
-  (`relatorio/exportar_figura.py`). O relatório entregue não muda.
-- **Revisão do PR (Henrique, 2026-12-12):** o intervalo não era conferido. Com 0, o laço rodava `flask expurgar` sem
+- **Figura:** `relatorio/figuras/arquitetura.png` exportada de novo com o contêiner novo em 2026-12-12, com o
+  relatório refeito (entrada desse dia).
+- **Revisão do PR (Henrique Santiago, 2026-12-12):** o intervalo não era conferido. Com 0, o laço rodava `flask expurgar` sem
   pausa; com `1.5` ou `12h`, o `sh` recusava a conta, o contêiner saía e o `restart` o reiniciava sem parar. Agora
   vazio ou não inteiro sai com uma mensagem, e 0 desliga (`exec sleep infinity`, porque com `restart:
   unless-stopped` até um `exit 0` reiniciaria). Corrigido também o comentário de `RETENCAO_LEITURAS_DIAS` no

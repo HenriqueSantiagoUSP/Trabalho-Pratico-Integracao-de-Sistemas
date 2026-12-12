@@ -23,7 +23,7 @@ pulseira e relatórios. Um **painel de leitura** (uma página Flask, cliente da 
 situação das ILPIs, e um contêiner de **expurgo** apaga periodicamente as leituras mais antigas que a retenção
 (90 dias por padrão). Cada parte roda no seu contêiner, orquestrada pelo **Docker Compose**:
 
-![Arquitetura: dois controladores (SQLite + HTTPie), a API (Flask) e o PostgreSQL, cada um em seu contêiner](relatorio/figuras/arquitetura.png)
+![Arquitetura: dois controladores (SQLite + HTTPie), a API (Flask), o PostgreSQL, o painel de leitura e o expurgo, cada um em seu contêiner](relatorio/figuras/arquitetura.png)
 
 A API exige o cabeçalho `X-API-Key` em toda rota, menos `GET /saude`. Cada chave tem um papel:
 

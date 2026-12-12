@@ -20,7 +20,7 @@ A mesma da tarefa python sql e do projeto integrativo:
 
 | Nome | NUSP |
 |---|---|
-| Dimitri Garcia | 16862224 (confirmado; a tarefa python sql foi entregue com o número errado, `1682224`) |
+| Dimitri de Moura Garcia | 16862224 (confirmado; a tarefa python sql foi entregue com o número errado, `1682224`) |
 | Henrique Guimarães Margarido | 5797753 |
 | Henrique Santiago | 16872729 |
 

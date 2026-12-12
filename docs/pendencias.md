@@ -14,12 +14,11 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 [`requisitos.md`](requisitos.md).
 
 - [ ] **Enviar o ZIP no e-Disciplinas, cada integrante o seu**. Os três estão em `entrega/`
-  (fora do git): `Dimitri_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`, `Henrique_Santiago.zip`.
-  - Antes, conferir o nome completo de cada um (o enunciado pede `Nome_Completo_Do_Aluno.zip`) e renomear, se
-    preciso.
-  - Os ZIPs foram refeitos em 2026-12-07 (relatório com o Postman) e duas vezes em 2026-12-08 (seta do MER; depois,
-    as melhorias na `main`, com o relatório refeito): quem já tiver entregue um ZIP anterior precisa reenviar, para
-    os três terem o mesmo PDF.
+  (fora do git): `Dimitri_de_Moura_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`, `Henrique_Santiago.zip`, com o
+  nome completo de cada um (o enunciado pede `Nome_Completo_Do_Aluno.zip`).
+  - Os ZIPs foram refeitos em 2026-12-07 (relatório com o Postman), duas vezes em 2026-12-08 (seta do MER; depois,
+    as melhorias na `main`, com o relatório refeito) e em 2026-12-12 (expurgo agendado e limite de tentativas):
+    quem já tiver entregue um ZIP anterior precisa reenviar, para os três terem o mesmo PDF.
   - Cada ZIP tem o `.env` e o mesmo PDF (`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), que não pode ser alterado depois de um integrante entregar.
 
 ## Revisão do grupo
@@ -42,9 +41,17 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 - Papel "cuidador" com login de pessoa (HTTP Basic ou JWT, aula 11.1), para o reconhecimento e o atendimento não
   dependerem da chave de administração.
 - O fuso por ILPI (hoje um só, `FUSO_HORARIO`), se houver ILPIs em fusos diferentes.
+- `test_admissao_confere_vaga_e_abre_estadia` (`api/tests/test_cadastro.py`) falha entre 21 h e meia-noite de
+  Brasília: compara a data de entrada, gravada no dia local da ILPI, com `datetime.now(UTC).date()`. Comparar com a
+  data no fuso da ILPI.
 
 ## Concluído
 
+- [x] **2026-12-12 — PRs #1 (expurgo agendado) e #2 (limite de tentativas) revisados e na `main`; relatório, PDF e
+  ZIPs refeitos.** Os ajustes pedidos na revisão foram feitos nas branches antes do merge. Relatório com seis
+  contêineres, a figura nova, o 429 e o nome completo do Dimitri (5 páginas); o ZIP dele virou
+  `Dimitri_de_Moura_Garcia.zip`. Verificado: pilha completa, demonstração, Postman, conferência e testes em cada
+  PR; 429 e expurgo no ar; detalhes em `estado.md`.
 - [x] **2026-12-11 — Limite de tentativas com chave errada** (429). Um IP que erra a chave `LIMITE_FALHAS_CHAVE`
   vezes num minuto (20 no Compose) recebe 429 até a janela passar. Verificado: 15 testes novos no PC; erro plantado
   pego (o bloqueio deixando a chave certa passar); o gunicorn com o limite em 20: 20 vezes 401, a 21ª 429 com
@@ -53,8 +60,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
   API e, depois, a cada `INTERVALO_EXPURGO_HORAS` (24 no Compose). Verificado: `docker compose config` com o serviço
   novo; o laço do contêiner com o `$$` do Compose, a falha do comando sem derrubar o laço e o `docker stop` imediato
   (com `init: true`); `flask expurgar` contra um PostgreSQL com uma leitura de 200 dias (apagada) e uma de hoje
-  (mantida); testes no PC e de integração. Falta exportar de novo `relatorio/figuras/arquitetura.png` (o Mermaid de
-  `arquitetura.md` já tem o contêiner novo). Detalhes em `estado.md`.
+  (mantida); testes no PC e de integração. A figura da arquitetura foi exportada de novo em 2026-12-12. Detalhes em
+  `estado.md`.
 
 - [x] **2026-12-09 — Coleção do Postman também sem o Postman CLI** (Newman em contêiner). Verificado: os dois
   executores com 306 de 306, também com TLS; erro plantado pego no Newman. Detalhes em `estado.md`.
