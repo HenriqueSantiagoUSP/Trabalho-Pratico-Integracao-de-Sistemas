@@ -26,18 +26,10 @@ flowchart TB
             direction TB
             sim2["simulação do hub<br/>(Faker)"] --> sq2[("SQLite<br/>(volume próprio)")] --> env2["envio dos pendentes<br/>(HTTPie)"]
         end
-        subgraph capi["contêiner api"]
-            api["API REST: Flask + gunicorn<br/>X-API-Key com papéis"]
-        end
-        subgraph cpainel["contêiner painel"]
-            painel["painel de leitura<br/>Flask, chave de consulta"]
-        end
-        subgraph cexp["contêiner expurgo"]
-            expurgo["flask expurgar<br/>a cada 24 h (padrão)"]
-        end
-        subgraph cdb["contêiner db"]
-            pg[("PostgreSQL 17<br/>(volume próprio)")]
-        end
+        api["contêiner api<br/>API REST: Flask + gunicorn<br/>X-API-Key com papéis"]
+        painel["contêiner painel<br/>painel de leitura<br/>Flask, chave de consulta"]
+        expurgo["contêiner expurgo<br/>flask expurgar<br/>a cada 24 h (padrão)"]
+        pg[("contêiner db<br/>PostgreSQL 17<br/>(volume próprio)")]
     end
     env1 -- "HTTP/JSON, api:5000<br/>alertas, estados, lote de leituras" --> api
     env2 -- "HTTP/JSON, api:5000" --> api
