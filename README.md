@@ -50,7 +50,7 @@ dispositivo** (`POST /chaves`), que podem ser revogadas; a de um hub só envia d
 | Dados fictícios | Faker (`pt_BR`) |
 | Painel de leitura | Flask, servido pelo gunicorn |
 | Contêineres | Docker Compose: `db`, `api`, `controlador-101`, `controlador-102`, `painel`, `expurgo`; TLS opcional (`docker-compose.tls.yml`) |
-| Desenvolvimento | uv (dependências e ambiente), pytest (testes), ruff (estilo), coleção do Postman (testes da API no ar, pelo Postman CLI ou pelo Newman em contêiner) |
+| Desenvolvimento | uv ou pip (dependências e ambiente; para o pip, `requirements-dev.txt`), pytest (testes), ruff (estilo), coleção do Postman (testes da API no ar, pelo Postman CLI ou pelo Newman em contêiner) |
 
 ## Como reproduzir
 
@@ -171,14 +171,27 @@ Todas as rotas, campos e códigos estão em [`docs/api.md`](docs/api.md).
 ├── testar_postman.py    script auxiliar: roda a coleção do Postman contra a API
 ├── gerar_certificados.py  script auxiliar: certificados do TLS opcional, em certs/ (fora do git)
 ├── postman/             coleção e ambiente do Postman (testes da API pelo contrato)
-└── pyproject.toml       dependências de desenvolvimento (uv); uv.lock fixa as versões
+├── pyproject.toml       dependências de desenvolvimento (uv); uv.lock fixa as versões
+└── requirements-dev.txt  as mesmas dependências de desenvolvimento, para o pip (gerado do uv.lock)
 ```
 
 ## Testes
 
+O ambiente de desenvolvimento (Python 3.12, o mesmo dos contêineres) pode ser montado com o **uv** ou com o
+**pip**; as versões são as mesmas, fixadas no `uv.lock`. Com o uv:
+
 ```
 uv sync
 uv run pytest                    # no PC: lógica, validação, chave de API, SQLite, conferências de segurança
+```
+
+Com o pip, num ambiente virtual (o `requirements-dev.txt` é gerado do `uv.lock`):
+
+```
+python -m venv .venv                         # com o Python 3.12 (no Windows: py -3.12 -m venv .venv)
+.venv\Scripts\activate                       # Windows; Linux e macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest
 ```
 
 Os testes de integração (rotas da API e DDL do PostgreSQL) rodam com um PostgreSQL acessível em

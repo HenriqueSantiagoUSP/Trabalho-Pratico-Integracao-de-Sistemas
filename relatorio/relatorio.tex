@@ -65,7 +65,7 @@ orquestrados pelo Docker Compose:
 \end{itemize}
 
 Tecnologias: Python~3.12, Flask~3.1, gunicorn, PostgreSQL~17, SQLite, HTTPie~3.2, Faker, Docker Compose; no
-desenvolvimento, uv, pytest, ruff e Postman. Para reproduzir, basta Docker e Python: \cod{python subir.py} cria o \cod{.env}
+desenvolvimento, uv ou pip, pytest, ruff e Postman. Para reproduzir, basta Docker e Python: \cod{python subir.py} cria o \cod{.env}
 (se faltar), sobe tudo e espera a API ficar saudável; \cod{python demonstrar.py} percorre a API com o HTTPie,
 \cod{python conferir.py} compara o SQLite de cada controlador com o PostgreSQL, e o painel fica em
 \cod{http://127.0.0.1:5002}.
@@ -222,7 +222,7 @@ não escapa da verificação.
 \section{Verificação}
 
 \begin{itemize}
-  \item 258 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso, também em lote); a matriz de
+  \item 266 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso, também em lote); a matriz de
     chaves em todas as rotas; o limite de tentativas (429); injeção de SQL; o painel; e, contra um PostgreSQL real, os DDLs, o cadastro, as
     consultas, os relatórios, o reconhecimento e o atendimento com auditoria, o estado dos dispositivos e as chaves
     por dispositivo. Erros plantados (a trava do quarto da chave desligada; o 409 de volta no atendimento depois do
@@ -236,7 +236,8 @@ não escapa da verificação.
   \item Ponta a ponta no Compose: com a API parada por 40~s e religada, o SQLite de cada controlador e o PostgreSQL
     foram comparados item por item (\cod{conferir.py}). Nenhuma leitura ou alerta se perdeu ou duplicou.
   \item Conferências de segurança automáticas: SQL só com parâmetros (análise do código), \cod{.env} fora do git,
-    \cod{.env-example} só com os nomes, portas só em \cod{127.0.0.1}, contêineres sem \cod{root}. Nenhuma chave
+    \cod{.env-example} só com os nomes, portas só em \cod{127.0.0.1}, contêineres sem \cod{root}, versões dos
+    \cod{requirements} iguais às do \cod{uv.lock}. Nenhuma chave
     aparece nos logs.
   \item Reprodução limpa: um clone novo do repositório sobe e passa na demonstração e na conferência só com os
     passos do README.

@@ -65,7 +65,8 @@ PostgreSQL roda em contêiner.
 - **API na 5000 do host:** a 8080 usada no slide estava ocupada na máquina de desenvolvimento.
 - **Painel na 5002 do host:** a 5001 fica livre para a cópia desta API que roda no Compose do projeto integrativo.
 - Portas publicadas só em `127.0.0.1`: nada fica exposto na rede local.
-- **HTTPie no host:** `uv run http …` (grupo `dev`). No contêiner do controlador ele vem do `requirements.txt`.
+- **HTTPie no host:** `uv run http …` (grupo `dev`) ou `http …`, no ambiente do pip. No contêiner do controlador ele
+  vem do `requirements.txt`.
 - **Postman CLI** (opcional): [instalação](https://learning.postman.com/docs/postman-cli/postman-cli-installation/). Não
   precisa de login para rodar a coleção do repositório. Sem ele, o `testar_postman.py` roda a coleção no Newman, num
   contêiner (`postman/newman:6-alpine`, baixada na primeira vez).
@@ -74,7 +75,8 @@ PostgreSQL roda em contêiner.
 
 ## Python com uv
 
-O uv gerencia o ambiente de desenvolvimento no host: `pyproject.toml` e `uv.lock` na raiz, `.venv` local. Os
+O uv gerencia o ambiente de desenvolvimento no host: `pyproject.toml` e `uv.lock` na raiz, `.venv` local (quem
+preferir o pip tem o mesmo ambiente: [Com pip](#com-pip-sem-o-uv)). Os
 contêineres **não** usam uv: instalam pelo `requirements.txt` de cada aplicação, gerado do `uv.lock`, para que as
 versões sejam as mesmas do host. Python **3.12** nos dois lados (`.python-version` e `python:3.12-slim`).
 
@@ -94,13 +96,32 @@ regenere os três `requirements.txt`, que são o que os contêineres instalam. C
 uv export --only-group api --no-hashes --no-emit-project -o api/requirements.txt
 uv export --only-group controlador --no-hashes --no-emit-project -o controlador/requirements.txt
 uv export --only-group painel --no-hashes --no-emit-project -o painel/requirements.txt
+uv export --only-group dev --no-hashes --no-emit-project -o requirements-dev.txt
 ```
+`tests/test_dependencias.py` falha se algum `requirements` ficar com versões diferentes das do `uv.lock`.
+
+### Com pip, sem o uv
+
+O `requirements-dev.txt` da raiz é o grupo `dev` exportado do `uv.lock`: as mesmas versões do uv, para montar o
+ambiente só com o pip, num ambiente virtual. Precisa do Python 3.12 (o dos contêineres; o `psycopg-binary` não tem
+pacote pronto para versões mais novas).
+```
+py -3.12 -m venv .venv                 # Windows (Linux e macOS: python3.12 -m venv .venv)
+.venv\Scripts\activate                 # Linux e macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest                                 # testes (os de integração são pulados sem TESTE_DATABASE_URL)
+ruff check .                           # estilo
+http --version                         # HTTPie do host
+```
+Daí em diante, os comandos deste documento valem sem o `uv run` na frente. Para mudar uma dependência, o caminho
+continua sendo o `pyproject.toml` e o `uv lock`, com os `requirements` regenerados (acima): editar só o
+`requirements-dev.txt` faz o `tests/test_dependencias.py` falhar.
 
 ## Testes
 
 | Onde | O quê | Como rodar |
 |---|---|---|
-| `tests/` | DDLs de `sql/` (o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real) e as conferências de segurança do repositório (SQL só com parâmetros, `.env-example`, portas, `.env` fora do git) | `uv run pytest` |
+| `tests/` | DDLs de `sql/` (o do SQLite em memória; o do PostgreSQL num schema temporário de um banco real), as conferências de segurança do repositório (SQL só com parâmetros, `.env-example`, portas, `.env` fora do git) e as versões dos `requirements` iguais às do `uv.lock` | `uv run pytest` (ou `pytest`, no ambiente do pip) |
 | `api/tests/`, `controlador/tests/`, `painel/tests/` | testes de cada aplicação (a partir da Fase 2); o que as melhorias de 2026-12-08 acrescentaram à API está em `api/tests/test_melhorias.py` | `uv run pytest` |
 | `postman/` | coleção do Postman: o contrato de [`api.md`](api.md) contra a API no ar (Compose), de fora, como um cliente; cria uma ILPI própria e a apaga no fim | `python testar_postman.py` (Postman CLI no host ou, sem ele, Newman em contêiner) |
 

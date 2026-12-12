@@ -51,6 +51,7 @@ desenvolvimento tem um PostgreSQL instalado, que não será usado).
 | API na **5000** do host | a 8080 do slide está ocupada nesta máquina |
 | Portas publicadas só em `127.0.0.1` | a API e o banco não ficam expostos na rede local; segue o slide (`127.0.0.1:8080:5000`) |
 | HTTPie no host pelo grupo `dev` do uv | não há HTTPie instalado; `uv run http` usa a mesma versão do contêiner |
+| pip como alternativa ao uv no host (2026-12-12): `requirements-dev.txt` na raiz, o grupo `dev` exportado do `uv.lock` | quem já usa pip monta o mesmo ambiente sem instalar o uv; as versões continuam com uma fonte só (o lock), e `tests/test_dependencias.py` confere, sem precisar do uv, que nenhum `requirements` saiu dela. O `pip install --group` (pip 25.1+) leria o `pyproject.toml`, mas sem as versões fixadas do lock |
 
 ## Repositório e documentação (2026-12-03)
 

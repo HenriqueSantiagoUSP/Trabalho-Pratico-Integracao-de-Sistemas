@@ -47,6 +47,9 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Concluído
 
+- [x] **2026-12-12 — pip como alternativa ao uv.** `requirements-dev.txt` (o grupo `dev` do `uv.lock`) e
+  `tests/test_dependencias.py`, que confere as versões dos `requirements` contra o lock. Verificado: ambiente limpo
+  só com o pip, 179 testes no PC e 266 com o PostgreSQL; erros plantados pegos. Detalhes em `estado.md`.
 - [x] **2026-12-12 — Controlador: o 429 mantém o item pendente** (`controlador/hub/envio.py`). Antes, ele caía em
   "outros 4xx" e o item virava `rejeitada`, sem reenvio. Agora fica pendente, com a espera crescente, como no
   5xx; no lote, o 429 não faz as leituras irem uma por uma. Verificado: 4 testes novos (falharam antes da

@@ -17,7 +17,7 @@ Níveis de verificação usados abaixo:
 **Expurgo agendado e limite de tentativas na `main` (2026-12-12):** os PRs #1 (contêiner `expurgo`) e #2 (429
 depois de chaves erradas demais) foram revisados, testados na pilha completa e juntados à `main`. O relatório foi
 refeito (5 páginas: seis contêineres, a figura da arquitetura com o `expurgo`, o 429 na autenticação e no fluxo
-do controlador, 258 testes), e o PDF e os três ZIPs também; o do Dimitri passou a ter o nome completo,
+do controlador, 266 testes), e o PDF e os três ZIPs também; o do Dimitri passou a ter o nome completo,
 `Dimitri_de_Moura_Garcia.zip`. Quem já tiver entregue reenvia ([`pendencias.md`](pendencias.md)).
 
 **Melhorias na `main` (2026-12-08):** as melhorias levantadas na integração com o projeto integrativo (detalhe em
@@ -89,6 +89,25 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 | 7 | Entrega (GitHub, PDF, ZIPs) | pronto; falta o envio dos ZIPs por cada integrante | clone do GitHub com o `.env` do ZIP: `subir.py`, `demonstrar.py` (16 de 16), `conferir.py`, 189 testes (diário de 2026-12-04) |
 
 ## Diário
+
+### 2026-12-12 — pip como alternativa ao uv
+
+- **Objetivo:** dar a opção do pip, além do uv, para montar o ambiente de desenvolvimento no host.
+- **Feito:**
+  - `requirements-dev.txt` na raiz: o grupo `dev` exportado do `uv.lock` (`uv export --only-group dev`), com as
+    mesmas versões do uv; os contêineres continuam com o `requirements.txt` de cada aplicação;
+  - `tests/test_dependencias.py` (8 testes, sem precisar do uv): as versões dos quatro `requirements` são as do
+    `uv.lock`, e o de desenvolvimento tem tudo das aplicações, mais pytest, ruff e HTTPie;
+  - docs: README (Testes, Tecnologias, Estrutura), `desenvolvimento.md` ("Com pip, sem o uv" e o comando de
+    exportação), `decisoes.md`; relatório ("uv ou pip", 266 testes, a conferência das versões).
+- **Verificado:**
+  - os três `requirements.txt` das aplicações já estavam iguais ao que o `uv export` gera hoje (só o comentário
+    do cabeçalho difere);
+  - erros plantados: uma versão trocada no `requirements-dev.txt` e um pacote da API apagado dele; os dois pegos;
+  - ambiente limpo com `venv` do Python 3.12 e só o pip (26.2): `pip install -r requirements-dev.txt`; 179 testes
+    no PC e 266 com o PostgreSQL (um descartável do Compose); `ruff check` limpo; `http --version` 3.2.4. Com o
+    uv, os mesmos números;
+  - relatório: 5 páginas, sem caixa estourando; PDF e ZIPs refeitos, o mesmo PDF nos três.
 
 ### 2026-12-12 — Um PDF só do relatório
 
