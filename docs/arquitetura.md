@@ -26,18 +26,26 @@ flowchart TB
             direction TB
             sim2["simulação do hub<br/>(Faker)"] --> sq2[("SQLite<br/>(volume próprio)")] --> env2["envio dos pendentes<br/>(HTTPie)"]
         end
-        api["contêiner api<br/>API REST: Flask + gunicorn<br/>X-API-Key com papéis"]
-        painel["contêiner painel<br/>painel de leitura<br/>Flask, chave de consulta"]
-        expurgo["contêiner expurgo<br/>flask expurgar<br/>a cada 24 h (padrão)"]
-        pg[("contêiner db<br/>PostgreSQL 17<br/>(volume próprio)")]
+        subgraph capi["contêiner api"]
+            api["API REST: Flask + gunicorn<br/>X-API-Key com papéis"]
+        end
+        subgraph cpainel["contêiner painel"]
+            painel["painel de leitura<br/>Flask, chave de consulta"]
+        end
+        subgraph cexp["contêiner expurgo"]
+            expurgo["flask expurgar<br/>a cada 24 h (padrão)"]
+        end
+        subgraph cdb["contêiner db"]
+            pg[("PostgreSQL 17<br/>(volume próprio)")]
+        end
     end
-    env1 -- "HTTP/JSON, api:5000<br/>alertas, estados, lote de leituras" --> api
-    env2 -- "HTTP/JSON, api:5000" --> api
-    painel -- "HTTP/JSON, api:5000<br/>só GET" --> api
-    usuario -- "HTTP/JSON<br/>127.0.0.1:5000" --> api
-    usuario -- "navegador<br/>127.0.0.1:5002" --> painel
-    api -- "TCP 5432<br/>(psycopg 3)" --> pg
-    expurgo -- "TCP 5432<br/>DELETE das leituras antigas" --> pg
+    env1 -- "HTTP/JSON, api:5000<br/>alertas, estados, lote de leituras" --> capi
+    env2 -- "HTTP/JSON, api:5000" --> capi
+    cpainel -- "HTTP/JSON, api:5000<br/>só GET" --> capi
+    usuario -- "HTTP/JSON<br/>127.0.0.1:5000" --> capi
+    usuario -- "navegador<br/>127.0.0.1:5002" --> cpainel
+    capi -- "TCP 5432<br/>(psycopg 3)" --> cdb
+    cexp -- "TCP 5432<br/>DELETE das leituras antigas" --> cdb
 ```
 
 Volumes: `dados_controlador_101`, `dados_controlador_102` e `dados_postgres`. Portas no host, só em `127.0.0.1`: a API

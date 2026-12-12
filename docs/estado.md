@@ -101,10 +101,11 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   também estava na branch do 429, entrar com o mesmo ID; as duas branches foram apagadas.
 - **Feito depois do merge:**
   - `relatorio/figuras/arquitetura.png` exportada de novo, com o contêiner `expurgo`. No Mermaid de
-    `arquitetura.md`: o rótulo virou "a cada 24 h (padrão)", porque o nome da variável quebrava no meio; e os
-    contêineres de um componente só (`api`, `painel`, `expurgo`, `db`) viraram uma caixa com o nome do contêiner na
-    primeira linha, porque o Mermaid esticava a moldura de cada um até onde as setas entravam (a do `api` ficava
-    três vezes mais larga que o conteúdo). No relatório, a figura ocupa 94% da largura, para caber na página 1;
+    `arquitetura.md`: o rótulo virou "a cada 24 h (padrão)", porque o nome da variável quebrava no meio; e as setas dos
+    contêineres de um componente só (`api`, `painel`, `expurgo`, `db`) passaram a apontar para a moldura do
+    contêiner, e não para a caixa de dentro. Apontando para a caixa, o Mermaid esticava a moldura até onde as setas
+    entravam (a do `api` ficava três vezes mais larga que o conteúdo); apontando para a moldura, ele desenha cada
+    contêiner à parte, do tamanho do conteúdo. No relatório, a figura ocupa 88% da largura, para caber na página 1;
   - relatório: seis contêineres e o `expurgo` na descrição, na ordem de subida e na tabela de interfaces; o 429
     na autenticação; a retenção agendada no fluxo; 254 testes na verificação; a equipe com o nome completo do
     Dimitri (Dimitri de Moura Garcia);
