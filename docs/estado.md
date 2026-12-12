@@ -112,6 +112,11 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
     merge, rodar `python subir.py` e conferir `docker compose logs expurgo`.
 - **Falta:** exportar de novo `relatorio/figuras/arquitetura.png` com o contêiner novo
   (`relatorio/exportar_figura.py`). O relatório entregue não muda.
+- **Revisão do PR (Henrique, 2026-12-12):** o intervalo não era conferido. Com 0, o laço rodava `flask expurgar` sem
+  pausa; com `1.5` ou `12h`, o `sh` recusava a conta, o contêiner saía e o `restart` o reiniciava sem parar. Agora
+  vazio ou não inteiro sai com uma mensagem, e 0 desliga (`exec sleep infinity`, porque com `restart:
+  unless-stopped` até um `exit 0` reiniciaria). Corrigido também o comentário de `RETENCAO_LEITURAS_DIAS` no
+  serviço (vazio no `.env` vira 90, não "não apaga nada"). Verificado com 0, 00, 24, 1.5, 12h, -1 e vazio.
 
 ### 2026-12-09 — Coleção do Postman também sem o Postman CLI
 

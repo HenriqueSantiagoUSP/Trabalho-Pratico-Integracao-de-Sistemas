@@ -98,20 +98,28 @@ services:
     restart: unless-stopped
 
   # retenção das leituras agendada: o mesmo `flask expurgar` que a API roda na partida, repetido a cada
-  # INTERVALO_EXPURGO_HORAS (horas inteiras). Usa a imagem da API, mas não serve HTTP nem publica porta. Espera o
-  # primeiro intervalo antes de rodar, porque a API acabou de expurgar na partida.
+  # INTERVALO_EXPURGO_HORAS (horas inteiras; 0 desliga). Usa a imagem da API, mas não serve HTTP nem publica porta.
+  # Espera o primeiro intervalo antes de rodar, porque a API acabou de expurgar na partida. Desligado, fica parado
+  # (`exec sleep infinity`), porque com `restart: unless-stopped` até um `exit 0` reiniciaria o contêiner. Valor
+  # inválido derruba o contêiner com uma mensagem, como a API faz com um LIMITE_FALHAS_CHAVE inválido.
   expurgo:
     build: ./api
     init: true                                                  # o docker stop encerra o laço na hora
     command: >-
-      sh -c 'while true; do
+      sh -c 'case "$$INTERVALO_EXPURGO_HORAS" in
+      ""|*[!0-9]*) echo "INTERVALO_EXPURGO_HORAS inválido: use horas inteiras (0 desliga o expurgo agendado)"; exit 1;;
+      esac;
+      if [ "$$INTERVALO_EXPURGO_HORAS" -eq 0 ]; then
+      echo "expurgo agendado desligado (INTERVALO_EXPURGO_HORAS=0)"; exec sleep infinity;
+      fi;
+      while true; do
       sleep $$((INTERVALO_EXPURGO_HORAS * 3600));
       flask --app "servidor:criar_app()" expurgar || echo "expurgo falhou: nova tentativa no próximo intervalo";
       done'
     environment:
       API_KEY: ${API_KEY:?defina API_KEY no .env}               # criar_app() exige a chave, mesmo sem servir HTTP
       FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
-      RETENCAO_LEITURAS_DIAS: ${RETENCAO_LEITURAS_DIAS:-90}     # vazio: o expurgo não apaga nada
+      RETENCAO_LEITURAS_DIAS: ${RETENCAO_LEITURAS_DIAS:-90}     # vazio no .env: 90
       INTERVALO_EXPURGO_HORAS: ${INTERVALO_EXPURGO_HORAS:-24}
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
