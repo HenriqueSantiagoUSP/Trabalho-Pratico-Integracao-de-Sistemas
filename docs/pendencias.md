@@ -25,7 +25,7 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 - [ ] **Revisar o relatório, o contrato** ([`api.md`](api.md)) **e o modelo** ([`banco.md`](banco.md)). Se algo mudar,
   depois de corrigir:
-  1. gerar o PDF de novo (`relatorio/README.md`) e copiá-lo para o nome padrão;
+  1. gerar o PDF de novo (`latexmk` em `relatorio/`, que já sai com o nome padrão; `relatorio/README.md`);
   2. refazer os três ZIPs;
   3. fazer o push.
 

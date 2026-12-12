@@ -66,17 +66,21 @@ MiKTeX. Para gerar de novo (da raiz do repositório):
 ```
 python relatorio/gerar_mer.py           # se sql/ mudou: refaz mer_postgres.tex e mer_sqlite.tex
 python relatorio/exportar_figura.py     # se o diagrama de docs/arquitetura.md mudou (abre-se a página no navegador)
-cd relatorio; latexmk -pdf relatorio.tex
+cd relatorio; latexmk
 ```
+O `latexmkrc` desta pasta faz o `latexmk` compilar o `relatorio.tex` direto para `Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`:
+é o único PDF do relatório, o versionado e o posto nos ZIPs, sem cópia nem outro arquivo com o mesmo conteúdo. Os
+auxiliares da compilação (`.aux`, `.log`, `.fls`, `.fdb_latexmk`, `.out`) ficam fora do git.
+
 Antes da entrega: preencher `\repositorio` (o link) e conferir a ordem da equipe em `\equipe`, no topo de
-`relatorio.tex`; compilar; copiar o `relatorio.pdf` da compilação (fora do git) para o nome padrão, que é o arquivo
-versionado e entregue.
+`relatorio.tex`; compilar; refazer os três ZIPs.
 
 ## Arquivos desta pasta
 
 | Arquivo | O quê |
 |---|---|
 | [`enunciado.pdf`](enunciado.pdf) | enunciado do trabalho (versionado) |
-| `relatorio.tex`; [`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`](Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf) | o relatório: a fonte e o PDF entregue (o `relatorio.pdf` da compilação fica fora do git) |
+| `relatorio.tex`; [`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`](Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf) | o relatório: a fonte e o PDF entregue, gerado direto com esse nome |
+| `latexmkrc` | a configuração do `latexmk`: compila o `relatorio.tex` para o PDF de nome padrão |
 | `gerar_mer.py`, `mer_postgres.tex`, `mer_sqlite.tex` | o MER, gerado dos DDLs (não edite os `.tex` à mão) |
 | `exportar_figura.py`, `figuras/arquitetura.png` | a figura da arquitetura, exportada do Mermaid de `docs/` |

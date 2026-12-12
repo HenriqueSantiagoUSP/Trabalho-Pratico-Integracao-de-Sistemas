@@ -1,0 +1,5 @@
+# Compilação do relatório: rode `latexmk` nesta pasta. O PDF sai direto com o nome padrão da entrega, o único PDF
+# do relatório (versionado e posto nos ZIPs). Os auxiliares (.aux, .log, .fls, .fdb_latexmk, .out) ficam fora do git.
+@default_files = ('relatorio.tex');
+$pdf_mode = 1;
+$jobname = 'Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729';

@@ -46,7 +46,8 @@ relatorio/**/*.log
 .DS_Store
 Thumbs.db
 
-# Saída da compilação do relatório: o PDF entregue é o de nome padrão (relatorio/Trabalho_Pratico_...pdf)
+# O PDF do relatório é só o de nome padrão (relatorio/Trabalho_Pratico_...pdf), gerado pelo latexmk com o
+# relatorio/latexmkrc. Se alguém compilar sem ele (pdflatex direto), o relatorio.pdf não entra no git
 relatorio/relatorio.pdf
 
 # Pasta local com os ZIPs da entrega (têm o .env): nunca no repositório

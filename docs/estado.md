@@ -90,6 +90,18 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-12 — Um PDF só do relatório
+
+- **Objetivo:** deixar só o PDF de nome padrão. A compilação gerava o `relatorio.pdf` (fora do git), copiado
+  depois para o nome padrão: dois arquivos iguais com nomes diferentes.
+- **Feito:** `relatorio/latexmkrc` (`$jobname` com o nome padrão): `latexmk` em `relatorio/` compila o
+  `relatorio.tex` direto para o PDF da entrega. Apagados o `relatorio.pdf` e os auxiliares antigos
+  (`relatorio.aux`, `.log`…); instruções do `relatorio/README.md`, comentário do `relatorio.tex`, `.gitignore` e
+  `pendencias.md` atualizados.
+- **Verificado:** `latexmk` sem argumentos gerou só o PDF de nome padrão (5 páginas, sem caixa estourando), com
+  os auxiliares ignorados pelo git; o texto e a imagem das 5 páginas idênticos aos do PDF anterior; ZIPs refeitos
+  com ele, o mesmo PDF nos três.
+
 ### 2026-12-12 — Controlador: o 429 mantém o item pendente
 
 - **Objetivo:** corrigir o achado da conferência geral. O 429 da API (muitas chaves erradas vindas do mesmo IP)
