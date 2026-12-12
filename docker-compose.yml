@@ -60,6 +60,7 @@ services:
       API_KEY_CONSULTA: ${API_KEY_CONSULTA:-}                   # opcional: só GET
       FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}          # o dia do histórico de quarto
       RETENCAO_LEITURAS_DIAS: ${RETENCAO_LEITURAS_DIAS:-90}     # leituras mais antigas saem na partida e no expurgo
+      LIMITE_FALHAS_CHAVE: ${LIMITE_FALHAS_CHAVE:-20}           # chaves erradas por minuto, por IP, antes do 429 (0: sem limite)
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB}
