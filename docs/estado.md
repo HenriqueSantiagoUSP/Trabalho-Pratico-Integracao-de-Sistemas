@@ -16,9 +16,9 @@ Níveis de verificação usados abaixo:
 
 **Expurgo agendado e limite de tentativas na `main` (2026-12-12):** os PRs #1 (contêiner `expurgo`) e #2 (429
 depois de chaves erradas demais) foram revisados, testados na pilha completa e juntados à `main`. O relatório foi
-refeito (5 páginas: seis contêineres, a figura da arquitetura com o `expurgo`, o 429 na autenticação, 254
-testes), e o PDF e os três ZIPs também; o do Dimitri passou a ter o nome completo, `Dimitri_de_Moura_Garcia.zip`.
-Quem já tiver entregue reenvia ([`pendencias.md`](pendencias.md)).
+refeito (5 páginas: seis contêineres, a figura da arquitetura com o `expurgo`, o 429 na autenticação e no fluxo
+do controlador, 258 testes), e o PDF e os três ZIPs também; o do Dimitri passou a ter o nome completo,
+`Dimitri_de_Moura_Garcia.zip`. Quem já tiver entregue reenvia ([`pendencias.md`](pendencias.md)).
 
 **Melhorias na `main` (2026-12-08):** as melhorias levantadas na integração com o projeto integrativo (detalhe em
 JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por
@@ -90,6 +90,28 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-12 — Controlador: o 429 mantém o item pendente
+
+- **Objetivo:** corrigir o achado da conferência geral. O 429 da API (muitas chaves erradas vindas do mesmo IP)
+  caía em "outros 4xx" no controlador, e o item virava `rejeitada`: nunca mais era enviado.
+- **Quando acontece:** sozinho, um controlador com a chave errada não chega ao limite, porque a espera crescente
+  (10, 20, 40… s) o deixa bem abaixo de 20 erros por minuto. Acontece quando o IP é dividido com outro cliente que
+  erra a chave (hubs atrás do mesmo roteador, por exemplo): a API bloqueia o IP, e até o controlador com a chave
+  certa recebe 429.
+- **Feito:** `envio.py` trata o 429 como pedido de espera: o item continua pendente e a espera crescente é
+  acionada, como no 5xx (`interpretar` e `resultados_do_lote`, com `_rejeicao` para os 4xx que rejeitam). No lote,
+  um 429 não faz as leituras irem uma por uma (só daria mais 429). 4 testes novos em
+  `controlador/tests/test_envio.py`. Docs: fluxo de `arquitetura.md`, `decisoes.md`, relatório (passo 4).
+- **Verificado:**
+  - os 4 testes novos falharam antes da correção e passam depois; 171 testes no PC e 258 com o PostgreSQL;
+    `ruff check` limpo;
+  - na pilha (`COMPOSE_PROJECT_NAME=ilpi-429`, com a imagem nova): 50 requisições com a chave errada mandadas de
+    dentro do contêiner `controlador-101` (o mesmo IP) deram 40 vezes 401 e 10 vezes 429. O controlador, com a
+    chave certa, recebeu 429 em três rodadas ("não enviado… Nova tentativa em 10, 20, 40 s"), manteve as leituras
+    pendentes e mandou as 10 acumuladas quando a janela passou. No SQLite do 101, todas as 120 leituras como
+    `enviada`, nenhuma rejeitada; `conferir.py` confere; nenhum segredo nos logs;
+  - relatório: 5 páginas, sem caixa estourando; PDF e ZIPs refeitos, o mesmo PDF nos três.
+
 ### 2026-12-12 — Revisão dos PRs do expurgo e do limite de tentativas; relatório, PDF e ZIPs refeitos
 
 - **Objetivo:** revisar os PRs #1 (`expurgo-agendado`) e #2 (`limite-tentativas`) do Dimitri antes do merge e,
@@ -131,10 +153,8 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   - reprodução limpa: clone novo, com o `.env` tirado do ZIP e o Python da máquina, só os passos do README:
     `subir.py` com os 6 contêineres; `demonstrar.py` 25 de 25; Postman 104 requisições e 306 asserções;
     `conferir.py` confere; 254 testes com o PostgreSQL; o painel responde; nenhum segredo nos logs;
-  - achado: o controlador trata um 429 como "outro 4xx" e marca o item como `rejeitada` (não reenvia), quando
-    deveria mantê-lo pendente e tentar depois. Só acontece com uma chave errada no controlador e rodadas rápidas
-    (mais de 20 erros por minuto em cada processo da API), mas aí os itens recusados com 429 se perdem. Anotado
-    em `pendencias.md`.
+  - achado: o controlador tratava um 429 como "outro 4xx" e marcava o item como `rejeitada` (sem reenvio), quando
+    deveria mantê-lo pendente e tentar depois. Corrigido no mesmo dia (entrada seguinte).
 
 ### 2026-12-11 — Limite de tentativas com chave errada
 

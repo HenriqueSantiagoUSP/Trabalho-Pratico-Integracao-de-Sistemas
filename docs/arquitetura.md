@@ -138,7 +138,7 @@ Cada controlador é o hub de um quarto (`controlador-101` e `controlador-102` no
    | Saída | Significa | O que o controlador faz |
    |---|---|---|
    | 0 | 2xx | marca como `enviada` (data e código) |
-   | 4 | 4xx | 401/403: chave errada, um erro de configuração e não do dado; mantém pendente. Outros 4xx (400, 404, 409): marca como **`rejeitada`**, com a mensagem `{"erro"}` guardada, e não reenvia |
+   | 4 | 4xx | 401/403: chave errada, um erro de configuração e não do dado; mantém pendente. 429: muitas chaves erradas vindas do mesmo IP, a API pede para esperar; mantém pendente, como no 5xx. Outros 4xx (400, 404, 409): marca como **`rejeitada`**, com a mensagem `{"erro"}` guardada, e não reenvia |
    | 5, 2, 1 | 5xx, tempo esgotado, erro de rede | mantém pendente |
 
    Na primeira falha, a rodada para. O envio inteiro **espera** 10, 20, 40… até 300 s antes de tentar de novo: a falha
@@ -146,7 +146,7 @@ Cada controlador é o hub de um quarto (`controlador-101` e `controlador-102` no
    espera.
 
    No **lote**, a resposta 200 traz o resultado de cada leitura, e cada uma é anotada com o seu (2xx enviada, 4xx
-   rejeitada, sem resultado continua pendente). Se o lote inteiro for recusado por um 4xx que não é da chave (por
+   rejeitada, 429 ou sem resultado continua pendente). Se o lote inteiro for recusado por um 4xx que não é da chave (por
    exemplo, corpo grande demais), as leituras vão uma por uma, para nenhuma ser rejeitada pelo erro do lote. API
    fora do ar: todas continuam pendentes, com a espera.
 5. **Deduplicar no servidor.** A leitura tem `id_origem` único no PostgreSQL, e o alerta é único por

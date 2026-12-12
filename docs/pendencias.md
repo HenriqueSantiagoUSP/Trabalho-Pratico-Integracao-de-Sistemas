@@ -21,14 +21,6 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
     quem já tiver entregue um ZIP anterior precisa reenviar, para os três terem o mesmo PDF.
   - Cada ZIP tem o `.env` e o mesmo PDF (`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), que não pode ser alterado depois de um integrante entregar.
 
-## Correções
-
-- [ ] **Controlador: 429 tratado como rejeição** (`controlador/hub/envio.py`, `interpretar` e
-  `resultados_do_lote`). Um 429 cai em "outros 4xx" e o item vira `rejeitada`, sem reenvio. Deveria continuar
-  pendente, com a espera crescente, como o 5xx. Só aparece com uma chave errada no controlador e rodadas rápidas,
-  mas aí os itens recusados com 429 se perdem. Corrigir com teste, e citar o 429 no fluxo de `arquitetura.md` e do
-  relatório (passo 4).
-
 ## Revisão do grupo
 
 - [ ] **Revisar o relatório, o contrato** ([`api.md`](api.md)) **e o modelo** ([`banco.md`](banco.md)). Se algo mudar,
@@ -55,6 +47,12 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Concluído
 
+- [x] **2026-12-12 — Controlador: o 429 mantém o item pendente** (`controlador/hub/envio.py`). Antes, ele caía em
+  "outros 4xx" e o item virava `rejeitada`, sem reenvio. Agora fica pendente, com a espera crescente, como no
+  5xx; no lote, o 429 não faz as leituras irem uma por uma. Verificado: 4 testes novos (falharam antes da
+  correção); na pilha, o IP do `controlador-101` bloqueado por chaves erradas mandadas de dentro do contêiner: o
+  controlador recebeu 429 três vezes, esperou e mandou tudo depois da janela, sem nenhuma rejeição. Fluxo de
+  `arquitetura.md`, `decisoes.md` e o relatório (passo 4) atualizados; PDF e ZIPs refeitos.
 - [x] **2026-12-12 — PRs #1 (expurgo agendado) e #2 (limite de tentativas) revisados e na `main`; relatório, PDF e
   ZIPs refeitos.** Os ajustes pedidos na revisão foram feitos nas branches antes do merge. Relatório com seis
   contêineres, a figura nova, o 429 e o nome completo do Dimitri (5 páginas); o ZIP dele virou

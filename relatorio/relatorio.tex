@@ -208,7 +208,8 @@ não escapa da verificação.
       \item 2xx: \cod{enviada};
       \item 400, 404 ou 409: \cod{rejeitada}, com a mensagem guardada (lote recusado por inteiro: as leituras vão
         uma por uma);
-      \item 401 ou 403 (chave mal configurada), 5xx, tempo esgotado ou erro de rede: continua \cod{pendente}.
+      \item 401 ou 403 (chave mal configurada), 429 (IP bloqueado por chaves erradas), 5xx, tempo esgotado ou erro de
+        rede: continua \cod{pendente}.
     \end{itemize}
     Depois de uma falha, o envio inteiro espera 10, 20, 40… até 300~s.
   \item \textbf{Deduplicar no servidor.} Se a confirmação se perder, o reenvio é reconhecido pelo \cod{id\_origem} (ou
@@ -220,7 +221,7 @@ não escapa da verificação.
 \section{Verificação}
 
 \begin{itemize}
-  \item 254 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso, também em lote); a matriz de
+  \item 258 testes automáticos: lógica, validação, simulação e envio (com HTTPie falso, também em lote); a matriz de
     chaves em todas as rotas; o limite de tentativas (429); injeção de SQL; o painel; e, contra um PostgreSQL real, os DDLs, o cadastro, as
     consultas, os relatórios, o reconhecimento e o atendimento com auditoria, o estado dos dispositivos e as chaves
     por dispositivo. Erros plantados (a trava do quarto da chave desligada; o 409 de volta no atendimento depois do

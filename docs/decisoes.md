@@ -163,6 +163,7 @@ Decisões tomadas ao escrever `api/`, `controlador/`, os Dockerfiles e o `docker
 | SIGTERM tratado no controlador | no contêiner o processo é o PID 1, que ignora o SIGTERM sem tratador: o `docker stop` levaria 10 s (agora, 0,4 s) |
 | HTTPie com `--check-status` e `--print=hb`; o resultado vem do código de saída e da linha de status | dá o código HTTP exato e a mensagem `{"erro"}`, que ficam no SQLite (`status_http`, `ultimo_erro`) |
 | 401/403 mantêm a leitura pendente e param a rodada; 5xx e falha de rede também; os outros 4xx rejeitam | chave errada é erro de configuração, não do dado: corrigido o `.env`, tudo é enviado |
+| 429 (2026-12-12) mantém pendente e aciona a espera, como o 5xx; no lote, o 429 não faz as leituras irem uma por uma | o 429 não diz nada do dado: o IP do controlador está bloqueado por chaves erradas (dele ou de outro cliente no mesmo IP, como hubs atrás do mesmo roteador). Tratado como "outro 4xx", o item virava `rejeitada` e nunca chegava ao PostgreSQL |
 | A chave vai na linha de comando do HTTPie; o log a esconde (`X-API-Key:***`) | o HTTPie não lê cabeçalho de variável de ambiente; dentro do contêiner, só o próprio processo vê os argumentos |
 | Banco local de um quarto recusa outro `SITE`/`QUARTO` | as pendentes seriam enviadas com o quarto errado |
 | Sem chave, rota inexistente responde 401, não 404 | a autenticação vem antes do roteamento: quem não tem a chave não descobre quais rotas existem |

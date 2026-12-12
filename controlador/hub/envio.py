@@ -19,6 +19,7 @@ aconteceu com cada uma. Os alertas e os estados vão um por um, antes das leitur
 O que fazer com cada resultado (docs/arquitetura.md, Fluxo do controlador):
 - 2xx: enviada;
 - 401/403: chave errada, um erro de configuração e não do dado: a leitura continua pendente e a rodada para;
+- 429: muitas tentativas com chave errada vindas deste IP; a API pede para esperar, então é tratado como o 5xx;
 - outros 4xx: rejeitada (o dado nunca será aceito, não adianta reenviar);
 - 5xx, tempo esgotado, rede: continua pendente, e a rodada para (a API deve estar fora do ar).
 
@@ -42,6 +43,12 @@ TEMPO_LIMITE_HTTP = 5        # s, passado ao HTTPie
 TEMPO_LIMITE_PROCESSO = 20   # s, para o subprocesso inteiro
 
 _LINHA_STATUS = re.compile(r"^HTTP/[\d.]+ (\d{3})", re.MULTILINE)
+MUITAS_TENTATIVAS = 429      # um 4xx que não é do dado: a API pede para esperar (Retry-After), e o item vai de novo
+
+
+def _rejeicao(status) -> bool:
+    """Um 4xx que diz que o dado nunca será aceito: não é da chave (401, 403) nem pedido de espera (429)."""
+    return isinstance(status, int) and 400 <= status < 500 and status not in (401, 403, MUITAS_TENTATIVAS)
 
 
 @dataclass(frozen=True)
@@ -188,7 +195,7 @@ def interpretar(codigo_saida: int, saida: str, erros: str) -> Resultado:
         return Resultado("enviada", status)
     if status in (401, 403):
         return Resultado("configuracao", status, _mensagem_da_resposta(saida))
-    if status is not None and 400 <= status < 500:
+    if _rejeicao(status):
         return Resultado("rejeitada", status, _mensagem_da_resposta(saida))
     if status is not None:
         return Resultado("falha", status, _mensagem_da_resposta(saida) or f"HTTP {status}")
@@ -231,8 +238,10 @@ def resultados_do_lote(saida: str, quantidade: int) -> list[Resultado]:
             resultados.append(Resultado("enviada", status))
         elif status in (401, 403):
             resultados.append(Resultado("configuracao", status, item.get("erro")))
-        elif isinstance(status, int) and 400 <= status < 500:
+        elif _rejeicao(status):
             resultados.append(Resultado("rejeitada", status, item.get("erro")))
+        elif status == MUITAS_TENTATIVAS:
+            resultados.append(Resultado("falha", status, item.get("erro") or "HTTP 429"))
         else:
             resultados.append(Resultado("falha", status, "o lote não trouxe o resultado desta leitura"))
     return resultados

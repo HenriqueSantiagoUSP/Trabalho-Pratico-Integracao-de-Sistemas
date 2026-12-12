@@ -23,6 +23,7 @@ LEITURA = {"id_origem": "0b0f6c3e-6f1d-4c55-9a7e-2f1c9e8d7a10", "site": "butanta
 INICIO = datetime(2026, 12, 3, 20, 15, tzinfo=UTC)
 ERRO_DE_REDE = ("http: error: ConnectionError: Connection refused while doing a POST request to URL: "
                 "http://api:5000/leituras")
+MUITAS_TENTATIVAS = "muitas tentativas com chave de API inválida: tente de novo mais tarde"
 
 
 def resposta(status: int, razao: str, corpo: str = "{}") -> str:
@@ -77,6 +78,8 @@ def test_comando_porta_manda_estado_e_nao_valor():
      envio.Resultado("rejeitada", 400, "sensor não cadastrado: x")),
     (4, resposta(401, "UNAUTHORIZED", '{"erro": "chave de API ausente ou inválida"}'), "",
      envio.Resultado("configuracao", 401, "chave de API ausente ou inválida")),
+    (4, resposta(429, "TOO MANY REQUESTS", f'{{"erro": "{MUITAS_TENTATIVAS}"}}'), "",              # tente depois
+     envio.Resultado("falha", 429, MUITAS_TENTATIVAS)),
     (5, resposta(503, "SERVICE UNAVAILABLE", '{"erro": "banco indisponível"}'), "",
      envio.Resultado("falha", 503, "banco indisponível")),
     (2, "", "http: error: Request timed out (5.0s).", envio.Resultado("falha", None, "tempo esgotado esperando a API")),
@@ -113,6 +116,7 @@ def test_rejeitada_nao_bloqueia_as_seguintes(con):
     (5, resposta(503, "SERVICE UNAVAILABLE", '{"erro": "banco indisponível"}')),
     (1, ""),                                                    # API fora do ar
     (4, resposta(401, "UNAUTHORIZED", '{"erro": "chave de API ausente ou inválida"}')),
+    (4, resposta(429, "TOO MANY REQUESTS", f'{{"erro": "{MUITAS_TENTATIVAS}"}}')),   # não é rejeição: tenta depois
 ])
 def test_falha_ou_chave_errada_param_a_rodada_e_mantem_pendente(con, codigo, saida):
     for valor in (21.0, 21.1):
@@ -262,6 +266,23 @@ def test_lote_com_a_api_fora_do_ar_mantem_todas_pendentes(con):
     tentativas = [linha[0] for linha in con.execute("SELECT tentativas FROM leitura ORDER BY id_leitura")]
     assert tentativas == [1, 1, 1] and espera.falhas == 1
     assert banco_local.contagem(con)["pendente"] == 3
+
+
+def test_lote_com_429_mantem_todas_pendentes_e_nao_vai_uma_por_uma(con):
+    """O 429 pede para esperar: mandar uma por uma só daria mais 429, e cada leitura seria perdida como rejeitada."""
+    _tres_leituras(con)
+    espera = envio.Espera(base=10, relogio=lambda: 0.0)
+    httpie = HttpieFalso((4, resposta(429, "TOO MANY REQUESTS", f'{{"erro": "{MUITAS_TENTATIVAS}"}}')))
+    feitas = envio.enviar_pendentes(con, "http://api:5000", "segredo", httpie, espera=espera)
+    assert len(httpie.comandos) == 1 and feitas["falha"] == 3 and espera.falhas == 1
+    assert banco_local.contagem(con) == {"pendente": 3, "enviada": 0, "rejeitada": 0}
+
+
+def test_item_do_lote_com_429_continua_pendente(con):
+    _tres_leituras(con)
+    corpo = json.dumps({"resultados": [{"status": 201}, {"status": 429, "erro": MUITAS_TENTATIVAS}, {"status": 201}]})
+    envio.enviar_pendentes(con, "http://api:5000", "segredo", HttpieFalso((0, resposta(200, "OK", corpo))))
+    assert banco_local.contagem(con) == {"pendente": 1, "enviada": 2, "rejeitada": 0}
 
 
 def test_lote_recusado_inteiro_vai_uma_por_uma(con):
