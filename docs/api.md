@@ -34,10 +34,10 @@ anotado em [`estado.md`](estado.md)). A coluna "Situação" da visão geral diz 
 | 401 | chave de API ausente ou errada |
 | 403 | chave válida, mas o papel dela não permite a operação; chave de dispositivo enviando dados de outro quarto |
 | 413 | corpo da requisição maior que 64 KiB |
-| 429 | muitas tentativas com chave errada vindas do mesmo IP (com `Retry-After`) |
 | 404 | o recurso **da URL** não existe |
 | 405 | método não permitido na rota |
 | 409 | conflito: valor duplicado, registro em uso (não pode ser apagado), regra de negócio (quarto sem vaga, alerta já encerrado) |
+| 429 | muitas tentativas com chave errada vindas do mesmo IP (com `Retry-After`) |
 | 500 | erro inesperado (corpo `{"erro": "erro interno"}`, sem detalhes) |
 | 503 | `GET /saude` sem conexão com o banco |
 
@@ -63,7 +63,10 @@ anotado em [`estado.md`](estado.md)). A coluna "Situação" da visão geral diz 
   (401) `LIMITE_FALHAS_CHAVE` vezes no último minuto (20 no Compose; 0 desliga). Até a falha mais antiga sair da
   janela, toda rota com chave responde 429 a esse IP, **mesmo com a chave certa** (senão, quem tenta adivinhar
   continuaria tentando), com o cabeçalho `Retry-After` em segundos. `GET /saude` nunca é limitado. A contagem fica
-  na memória de cada worker do gunicorn (dois), então o limite efetivo chega ao dobro.
+  na memória de cada worker do gunicorn (dois), então o limite efetivo chega ao dobro. Todo cliente que roda no host
+  (HTTPie, Postman, `testar_postman.py`) chega à API com o mesmo IP, o do gateway da rede do Docker (por exemplo
+  `172.18.0.1`), e divide a mesma contagem: rodar a coleção ou a demonstração várias vezes seguidas, dentro de um
+  minuto, pode somar chaves erradas suficientes para um 429. Não é defeito: basta esperar o `Retry-After`.
 - Sem chave, uma rota que não existe também responde **401** (não 404): a autenticação vem antes do roteamento, e
   quem não tem a chave não descobre quais rotas existem.
 - Sem `API_KEY`, ou com duas chaves iguais em papéis diferentes, a API **não sobe**: erro na partida, em vez de

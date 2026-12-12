@@ -108,6 +108,11 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   - a coleção do Postman espera 401 em 5 requisições e a demonstração em 3: as duas ficam abaixo do limite;
   - não verificado aqui: a pilha completa no Compose (as imagens do Docker Hub não estavam acessíveis). Antes do
     merge, rodar `python subir.py`, `python demonstrar.py` e `python testar_postman.py`.
+- **Revisão (Henrique, 2026-12-12):** a pilha completa foi rodada por ele (6 contêineres, demonstração 25 de 25,
+  Postman 306 de 306 duas vezes, `conferir.py` confere, 429 na pilha). Ajustes: `"²".isdigit()` é True e o `int()`
+  quebrava sem a mensagem de `LIMITE_FALHAS_CHAVE` inválido (agora `isascii() and isdigit()`, com teste); a linha
+  do 429 na tabela de códigos de `api.md` foi para depois da do 409; e `api.md` explica que os clientes do host
+  dividem a contagem, porque chegam à API pelo IP do gateway do Docker.
 
 ### 2026-12-11 — Retenção das leituras agendada
 

@@ -51,7 +51,7 @@ def _limite_falhas(limite: int | None) -> int:
     texto = os.environ.get("LIMITE_FALHAS_CHAVE", "").strip()
     if not texto:
         return 0
-    if not texto.isdigit():
+    if not (texto.isascii() and texto.isdigit()):          # "²".isdigit() também é True
         raise RuntimeError(f"LIMITE_FALHAS_CHAVE inválido: {texto!r} (um inteiro; 0 desliga)")
     return int(texto)
 

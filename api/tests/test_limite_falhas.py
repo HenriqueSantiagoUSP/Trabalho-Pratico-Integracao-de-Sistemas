@@ -146,7 +146,7 @@ def test_limite_pela_variavel_de_ambiente(conninfo_sem_banco, monkeypatch):
         app.extensions["pool"].close(timeout=0.5)
 
 
-@pytest.mark.parametrize("valor", ["vinte", "-1", "2.5"])
+@pytest.mark.parametrize("valor", ["vinte", "-1", "2.5", "²"])
 def test_variavel_invalida_nao_sobe(conninfo_sem_banco, monkeypatch, valor):
     monkeypatch.setenv("LIMITE_FALHAS_CHAVE", valor)
     with pytest.raises(RuntimeError, match="LIMITE_FALHAS_CHAVE"):
