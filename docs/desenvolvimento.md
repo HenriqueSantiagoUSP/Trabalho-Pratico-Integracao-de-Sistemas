@@ -51,7 +51,8 @@ Como o grupo trabalha neste repositório: regras de documentação, git, ambient
 
 Desenvolvimento no Windows 11 (PowerShell), com Docker Desktop (Compose v2+) e [uv](https://docs.astral.sh/uv/).
 Não é preciso instalar Python, PostgreSQL nem HTTPie à parte: o uv baixa o Python 3.12 e as dependências, e o
-PostgreSQL roda em contêiner.
+PostgreSQL roda em contêiner. Sem o uv, o pip monta o mesmo ambiente, com o Python 3.12 instalado na máquina
+([Com pip](#com-pip-sem-o-uv)).
 
 | Serviço | Dentro da rede do Compose | No host |
 |---|---|---|

@@ -98,8 +98,10 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
     mesmas versões do uv; os contêineres continuam com o `requirements.txt` de cada aplicação;
   - `tests/test_dependencias.py` (8 testes, sem precisar do uv): as versões dos quatro `requirements` são as do
     `uv.lock`, e o de desenvolvimento tem tudo das aplicações, mais pytest, ruff e HTTPie;
-  - docs: README (Testes, Tecnologias, Estrutura), `desenvolvimento.md` ("Com pip, sem o uv" e o comando de
-    exportação), `decisoes.md`; relatório ("uv ou pip", 266 testes, a conferência das versões).
+  - docs: README (Testes, Tecnologias, Estrutura), `desenvolvimento.md` (Ambiente, "Com pip, sem o uv" e o
+    comando de exportação), `decisoes.md` (a decisão e o resumo), `arquitetura.md` (o HTTPie do TLS); relatório
+    ("uv ou pip", 266 testes, a conferência das versões). Numa conferência de todos os docs depois disso, o resumo
+    de `decisoes.md` ainda dizia 9 tabelas no PostgreSQL e 4 no SQLite (são 13 e 5 desde 2026-12-08): corrigido.
 - **Verificado:**
   - os três `requirements.txt` das aplicações já estavam iguais ao que o `uv export` gera hoje (só o comentário
     do cabeçalho difere);

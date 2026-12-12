@@ -27,9 +27,9 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 | Base de código | reaproveitar a tarefa python sql (esquema, entidades, DAOs, API, gerador) | [Herdado da tarefa](#herdado-da-tarefa-python-sql) |
 | Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; chave por papel com 403; chave natural do sensor; uma requisição por leitura; gunicorn; `flask popular`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
 | Melhorias de 2026-12-08 | ~~numa branch à parte, com o merge depois~~ (trocado em 2026-12-08): na `main`, com o relatório, o PDF e os ZIPs refeitos | [Melhorias](#melhorias-2026-12-08) |
-| Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 9 tabelas e SQLite com 4 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
-| Python | 3.12 no host (uv) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
-| Dependências | uv no host (`pyproject.toml` + `uv.lock`); `requirements.txt` de cada aplicação gerado do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
+| Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 13 tabelas e SQLite com 5, desde as melhorias de 2026-12-08 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
+| Python | 3.12 no host (uv ou pip) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
+| Dependências | uv no host (`pyproject.toml` + `uv.lock`), ou pip com o `requirements-dev.txt`; `requirements.txt` de cada aplicação e `requirements-dev.txt` gerados do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | PostgreSQL | em contêiner; publicado no host em `127.0.0.1:5433` | [`desenvolvimento.md`](desenvolvimento.md#ambiente) |
 | Portas | API em `127.0.0.1:5000` | [`desenvolvimento.md`](desenvolvimento.md#ambiente) |
 | Git | branch `main`; commits em pt-BR terminando em "Verificado: …"; e-mail noreply | [`desenvolvimento.md`](desenvolvimento.md#git) |

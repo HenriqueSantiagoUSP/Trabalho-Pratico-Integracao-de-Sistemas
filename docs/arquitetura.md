@@ -174,7 +174,7 @@ certificadora local e o certificado da API, assinado por ela, válido para `api`
 - dá aos controladores e ao painel o endereço `https://api:5000` e o certificado da autoridade (`API_CA`), com o qual
   eles conferem o da API (o HTTPie com `--verify`, o painel com `ssl.create_default_context`).
 
-No host: `uv run http --verify=certs/ca.pem https://127.0.0.1:5000/saude` e `python testar_postman.py --tls`. Um
+No host: `uv run http --verify=certs/ca.pem https://127.0.0.1:5000/saude` (no ambiente do pip, sem o `uv run`) e `python testar_postman.py --tls`. Um
 cliente sem a autoridade local é recusado (`CERTIFICATE_VERIFY_FAILED`), e HTTP puro não conecta.
 
 ## Ligação com o projeto integrativo
