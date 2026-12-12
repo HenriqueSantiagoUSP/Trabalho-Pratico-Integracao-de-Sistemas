@@ -32,6 +32,9 @@ flowchart TB
         subgraph cpainel["contêiner painel"]
             painel["painel de leitura<br/>Flask, chave de consulta"]
         end
+        subgraph cexp["contêiner expurgo"]
+            expurgo["flask expurgar<br/>a cada INTERVALO_EXPURGO_HORAS"]
+        end
         subgraph cdb["contêiner db"]
             pg[("PostgreSQL 17<br/>(volume próprio)")]
         end
@@ -42,6 +45,7 @@ flowchart TB
     usuario -- "HTTP/JSON<br/>127.0.0.1:5000" --> api
     usuario -- "navegador<br/>127.0.0.1:5002" --> painel
     api -- "TCP 5432<br/>(psycopg 3)" --> pg
+    expurgo -- "TCP 5432<br/>DELETE das leituras antigas" --> pg
 ```
 
 Volumes: `dados_controlador_101`, `dados_controlador_102` e `dados_postgres`. Portas no host, só em `127.0.0.1`: a API
@@ -68,6 +72,7 @@ consulta; o usuário, a de administração ou a de consulta ([`api.md`](api.md#a
 | Controlador simulado | `controlador` (dois, um por quarto: D9) | construída de `controlador/` (`python:3.12-slim` + HTTPie) | simular o hub do quarto: gerar leituras e alertas, guardar no SQLite, enviar os pendentes com HTTPie | SQLite em volume próprio |
 | API | `api` | construída de `api/` (`python:3.12-slim` + gunicorn) | autenticar (API Key), validar, gravar e consultar | nenhum (sem estado) |
 | Painel de leitura | `painel` | construída de `painel/` (`python:3.12-slim` + gunicorn) | uma página com os alertas em aberto, o estado dos hubs e das pulseiras, a temperatura e os últimos alertas; cliente da API com a chave de consulta | nenhum |
+| Expurgo agendado | `expurgo` | a mesma da API (`api/`), com outro comando | a cada `INTERVALO_EXPURGO_HORAS` (24 no Compose), roda `flask expurgar`: apaga as leituras mais antigas que `RETENCAO_LEITURAS_DIAS` | nenhum |
 | Banco da aplicação | `db` | `postgres:17-alpine` (imagem oficial) | persistência relacional; estrutura criada por `sql/` no primeiro start (`/docker-entrypoint-initdb.d`) | volume próprio |
 
 ## Interfaces e protocolos
@@ -79,6 +84,7 @@ consulta; o usuário, a de administração ou a de consulta ([`api.md`](api.md#a
 | painel → api | HTTP/1.1, na rede do Compose | `http://api:5000` | cabeçalho `X-API-Key`, chave de consulta (só GET) | JSON |
 | host → painel | HTTP/1.1 (navegador) | `http://127.0.0.1:5002` | nenhuma (só na própria máquina) | HTML |
 | api → db | protocolo do PostgreSQL sobre TCP | `db:5432` | usuário e senha do `.env` | SQL parametrizado |
+| expurgo → db | protocolo do PostgreSQL sobre TCP | `db:5432` | usuário e senha do `.env` | SQL parametrizado |
 | host → db (testes de integração) | protocolo do PostgreSQL | `127.0.0.1:5433` | usuário e senha do `.env` | SQL |
 | controlador → SQLite | arquivo local, biblioteca `sqlite3` | `/data/…` no volume | — | SQL parametrizado |
 
@@ -148,12 +154,13 @@ Cada controlador é o hub de um quarto (`controlador-101` e `controlador-102` no
 6. **Expurgar a fila** (`banco_local.expurgar`). Uma vez por hora sai do SQLite o que já foi resolvido há mais de
    `RETENCAO_FILA_DIAS` (7 no Compose): leituras e estados enviados ou rejeitados, alertas encerrados (um alerta
    ativo fica, porque o encerramento atualiza a mesma linha). O PostgreSQL guarda tudo, com a própria retenção
-   (`RETENCAO_LEITURAS_DIAS`, 90 no Compose, aplicada pela API na partida).
+   (`RETENCAO_LEITURAS_DIAS`, 90 no Compose, aplicada pela API na partida e, depois, pelo contêiner `expurgo` a
+   cada `INTERVALO_EXPURGO_HORAS`).
 
 ## Ordem de subida
 
 `db` (healthcheck `pg_isready`) → `api` (healthcheck `GET /saude`, por `verificar_saude.py`) → `controlador-101`,
-`controlador-102` e `painel`, com `depends_on` condicionado à saúde. Mesmo assim, os controladores toleram a API fora
+`controlador-102`, `painel` e `expurgo`, com `depends_on` condicionado à saúde. Mesmo assim, os controladores toleram a API fora
 do ar (passo 4), porque ela pode cair depois de subir; o painel mostra "A API não respondeu" e tenta de novo na
 próxima atualização.
 

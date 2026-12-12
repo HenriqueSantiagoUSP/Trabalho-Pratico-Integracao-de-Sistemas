@@ -153,7 +153,8 @@ As outras podem ficar em branco; aí valem os padrões:
 | `LIMITE_POR_RODADA` | 50 | itens enviados por rodada, no máximo |
 | `ENVIO_EM_LOTE` | 1 | 1: as leituras da rodada numa requisição só (`POST /leituras/lote`); 0: uma por requisição |
 | `RETENCAO_FILA_DIAS` | 7 | dias que o enviado fica no SQLite do controlador antes do expurgo (0: nunca) |
-| `RETENCAO_LEITURAS_DIAS` | 90 | dias que as leituras ficam no PostgreSQL; a API apaga as mais antigas na partida (vazio no ambiente da API: nunca) |
+| `RETENCAO_LEITURAS_DIAS` | 90 | dias que as leituras ficam no PostgreSQL; as mais antigas são apagadas na partida da API e pelo contêiner `expurgo` (vazio no ambiente da API: nunca) |
+| `INTERVALO_EXPURGO_HORAS` | 24 | horas (inteiras) entre duas rodadas do contêiner `expurgo` |
 | `FUSO_HORARIO` | `America/Sao_Paulo` | fuso da ILPI: o dia do histórico de quarto e dos ocupantes; e os horários do painel |
 ```
 Copy-Item .env-example .env

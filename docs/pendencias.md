@@ -45,9 +45,15 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 - Papel "cuidador" com login de pessoa (HTTP Basic ou JWT, aula 11.1), para o reconhecimento e o atendimento não
   dependerem da chave de administração.
 - O fuso por ILPI (hoje um só, `FUSO_HORARIO`), se houver ILPIs em fusos diferentes.
-- Retenção agendada (hoje a API apaga as leituras antigas só na partida).
 
 ## Concluído
+
+- [x] **2026-12-11 — Retenção das leituras agendada** (contêiner `expurgo`). O `flask expurgar` roda na partida da
+  API e, depois, a cada `INTERVALO_EXPURGO_HORAS` (24 no Compose). Verificado: `docker compose config` com o serviço
+  novo; o laço do contêiner com o `$$` do Compose, a falha do comando sem derrubar o laço e o `docker stop` imediato
+  (com `init: true`); `flask expurgar` contra um PostgreSQL com uma leitura de 200 dias (apagada) e uma de hoje
+  (mantida); testes no PC e de integração. Falta exportar de novo `relatorio/figuras/arquitetura.png` (o Mermaid de
+  `arquitetura.md` já tem o contêiner novo). Detalhes em `estado.md`.
 
 - [x] **2026-12-09 — Coleção do Postman também sem o Postman CLI** (Newman em contêiner). Verificado: os dois
   executores com 306 de 306, também com TLS; erro plantado pego no Newman. Detalhes em `estado.md`.

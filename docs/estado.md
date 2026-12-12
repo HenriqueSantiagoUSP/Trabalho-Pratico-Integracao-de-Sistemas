@@ -87,6 +87,32 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-11 — Retenção das leituras agendada
+
+- **Objetivo:** o item de Futuro "retenção agendada". O `flask expurgar` só rodava na partida da API, então uma API
+  que ficasse meses no ar nunca apagava as leituras antigas.
+- **Feito:**
+  - `docker-compose.yml`: serviço `expurgo`, com a imagem da API e outro comando: um laço `sh` que espera
+    `INTERVALO_EXPURGO_HORAS` e roda `flask expurgar`. Espera antes da primeira rodada, porque a API acabou de
+    expurgar na partida. Uma falha (banco fora do ar) só é registrada no log, e o laço segue. `init: true` para o
+    `docker stop` não esperar 10 s. Sobe depois da API saudável (o esquema já foi conferido). Não publica porta;
+  - `.env-example` com `INTERVALO_EXPURGO_HORAS`;
+  - docs: README, `arquitetura.md` (diagrama, componentes, interfaces, fluxo, ordem de subida), `decisoes.md`,
+    `desenvolvimento.md`.
+- **Verificado:**
+  - `docker compose config` aceita o arquivo, com o comando, o ambiente, o `init` e o `depends_on` do serviço novo;
+  - o laço, num contêiner mínimo com um `flask` falso que falha: o `$$((…))` chega ao `sh` como aritmética, a falha
+    imprime o aviso e o laço continua, e o `docker stop` leva 0,1 s;
+  - `flask expurgar` com só as variáveis do serviço, contra um PostgreSQL com o DDL e o cadastro inicial: a leitura
+    de 200 dias saiu, a de hoje ficou; a segunda rodada apagou 0;
+  - testes: 151 no PC; com o PostgreSQL, 237 de 238. A falha (`test_admissao_confere_vaga_e_abre_estadia`) não
+    vem desta mudança: o teste compara a data de entrada, no fuso da ILPI, com a data em UTC, e quebra entre 21 h e
+    meia-noite de Brasília;
+  - não verificado aqui: a pilha completa no Compose (as imagens do Docker Hub não estavam acessíveis). Antes do
+    merge, rodar `python subir.py` e conferir `docker compose logs expurgo`.
+- **Falta:** exportar de novo `relatorio/figuras/arquitetura.png` com o contêiner novo
+  (`relatorio/exportar_figura.py`). O relatório entregue não muda.
+
 ### 2026-12-09 — Coleção do Postman também sem o Postman CLI
 
 - **Objetivo:** rodar a coleção do Postman sem instalar o Postman CLI, só com o Docker, como o resto do projeto.
