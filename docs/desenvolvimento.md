@@ -5,7 +5,7 @@ Como o grupo trabalha neste repositório: regras de documentação, git, ambient
 
 ## Como trabalhamos
 
-- **Documentação nunca atrás do código.** Mudou algo em relação ao plano (roadmap, arquitetura, contrato, esquema,
+- **Documentação nunca atrás do código.** Mudou algo em relação ao plano (arquitetura, contrato, esquema,
   requisitos)? Atualize na mesma tarefa todos os documentos afetados e registre a mudança e o porquê em
   [`decisoes.md`](decisoes.md).
 - **Registro de etapa:** [`estado.md`](estado.md) é o único lugar que diz em que fase o trabalho está. Ao fim de cada

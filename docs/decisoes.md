@@ -10,14 +10,14 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | nov/26 | tarefa python sql (POO + SQL, depois Flask) | esquema relacional de 9 tabelas do domínio ILPI, DAOs com SQL explícito, API Flask com blueprints, gerador Faker |
 | 2026-12-03 | início deste repositório | estrutura e documentação no padrão do projeto integrativo; uv no host; PostgreSQL em contêiner; abordagem proposta (D1–D9) |
-| 2026-12-08 | melhorias, na `main` antes da entrega | as melhorias levantadas na integração com o projeto: detalhe em JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por dispositivo, expurgo da fila, painel, TLS opcional; relatório (5 páginas), PDF e ZIPs refeitos |
+| 2026-12-08 | melhorias, na `main` | as melhorias levantadas na integração com o projeto: detalhe em JSONB, reconhecimento e atendimento com auditoria, dia local, estado dos dispositivos, retenção, lote, chaves por dispositivo, expurgo da fila, painel, TLS opcional; relatório (5 páginas), PDF e ZIPs refeitos |
 | 2026-12-07 | testes com o Postman | coleção do Postman com as asserções do contrato, rodada pelo Postman CLI contra a API no ar |
 | 2026-12-04 | Fase 6 | scripts auxiliares em Python, README final com exemplos verificados, relatório em LaTeX (4 páginas) com o MER gerado dos DDLs, reprodução limpa a partir de um clone |
 | 2026-12-04 | Fase 5 | chaves por papel com 403, matriz de testes gerada das rotas, conferências de segurança automáticas, limite de corpo |
 | 2026-12-04 | Fase 4 | API completa: CRUD do cadastro, consultas, transferência, resolução de alertas por cuidador, relatórios; cadastro inicial com a segunda ILPI e cuidadores |
 | 2026-12-03 | Fase 3 | dois controladores com simulação completa (Faker), alertas com upsert, espera exponencial; a API deduz o idoso do alerta |
 | 2026-12-03 | Fase 2 | caminho ponta a ponta no Compose: controlador (SQLite) → HTTPie → API Flask com chave → PostgreSQL, resistente à API fora do ar |
-| 2026-12-03 | decisões D1–D9 e Fase 1 | abordagem decidida; contrato da API, MER e DDLs dos dois bancos, testados no SQLite e num PostgreSQL 17 em contêiner; entrega marcada para 2026-12-09 |
+| 2026-12-03 | decisões D1–D9 e Fase 1 | abordagem decidida; contrato da API, MER e DDLs dos dois bancos, testados no SQLite e num PostgreSQL 17 em contêiner |
 
 ## Decisões vigentes
 
@@ -25,16 +25,15 @@ AAAA-MM-DD)" e acrescente a nova com o porquê.
 |---|---|---|
 | Domínio | monitoramento de idosos em ILPI, o mesmo do projeto integrativo; o controlador simulado faz o papel do hub do quarto | [`arquitetura.md`](arquitetura.md) |
 | Base de código | reaproveitar a tarefa python sql (esquema, entidades, DAOs, API, gerador) | [Herdado da tarefa](#herdado-da-tarefa-python-sql) |
-| Prazo | entrega na quarta, 2026-12-09 | [`roadmap.md`](roadmap.md#calendário-até-a-entrega) |
 | Abordagem | D1–D9: 9 tabelas; DAO + psycopg 3; chave por papel com 403; chave natural do sensor; uma requisição por leitura; gunicorn; `flask popular`; LaTeX + Mermaid; 2 controladores | [Abordagem](#abordagem-2026-12-03) |
-| Melhorias de 2026-12-08 | ~~numa branch à parte, com o merge depois da entrega~~ (trocado em 2026-12-08): na `main` antes da entrega, com o relatório, o PDF e os ZIPs refeitos | [Melhorias](#melhorias-2026-12-08) |
+| Melhorias de 2026-12-08 | ~~numa branch à parte, com o merge depois~~ (trocado em 2026-12-08): na `main`, com o relatório, o PDF e os ZIPs refeitos | [Melhorias](#melhorias-2026-12-08) |
 | Contrato e esquema | [`api.md`](api.md); PostgreSQL 17 com 9 tabelas e SQLite com 4 ([`banco.md`](banco.md)) | [Modelo de dados e contrato](#modelo-de-dados-e-contrato-fase-1-2026-12-03) |
 | Python | 3.12 no host (uv) e nos contêineres (`python:3.12-slim`) | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | Dependências | uv no host (`pyproject.toml` + `uv.lock`); `requirements.txt` de cada aplicação gerado do `uv.lock` | [Ambiente](#ambiente-de-desenvolvimento-2026-12-03) |
 | PostgreSQL | em contêiner; publicado no host em `127.0.0.1:5433` | [`desenvolvimento.md`](desenvolvimento.md#ambiente) |
 | Portas | API em `127.0.0.1:5000` | [`desenvolvimento.md`](desenvolvimento.md#ambiente) |
 | Git | branch `main`; commits em pt-BR terminando em "Verificado: …"; e-mail noreply | [`desenvolvimento.md`](desenvolvimento.md#git) |
-| Documentação | o mesmo conjunto do projeto: estado, pendências, roadmap, decisões, requisitos, arquitetura, desenvolvimento; contrato em `api.md`, esquema em `banco.md` | [`desenvolvimento.md`](desenvolvimento.md#como-trabalhamos) |
+| Documentação | o mesmo conjunto do projeto: estado, pendências, decisões, requisitos, arquitetura, desenvolvimento; contrato em `api.md`, esquema em `banco.md` | [`desenvolvimento.md`](desenvolvimento.md#como-trabalhamos) |
 | Material da disciplina | slides e o índice deles fora do git (desde 2026-12-04); enunciado versionado em `relatorio/` | [Repositório](#repositório-e-documentação-2026-12-03) |
 
 ## Ambiente de desenvolvimento (2026-12-03)
@@ -57,7 +56,7 @@ desenvolvimento tem um PostgreSQL instalado, que não será usado).
 
 | Decisão | Por quê |
 |---|---|
-| Mesmo padrão de documentação do projeto integrativo (estado, pendências, decisões, roadmap em `docs/`) | qualquer integrante retoma o trabalho pelos arquivos, sem depender de memória |
+| Mesmo padrão de documentação do projeto integrativo (estado, pendências, decisões em `docs/`) | qualquer integrante retoma o trabalho pelos arquivos, sem depender de memória |
 | Regras de trabalho, git e ambiente num documento versionado ([`desenvolvimento.md`](desenvolvimento.md)) | valem para todo o grupo e ficam junto do código |
 | `api.md` e `banco.md` só na Fase 1 | escritos depois de fechar D1–D5, o contrato não muda logo em seguida |
 | `requisitos.md` com a rastreabilidade do enunciado | os critérios de avaliação (§5) viram uma lista verificável antes da entrega |
@@ -108,8 +107,7 @@ mesmas ideias viram…"). Arquivos apagados no último commit de lá: `git show 
 
 ## Abordagem (2026-12-03)
 
-Decidida pelo grupo em 2026-12-03, a partir das opções levantadas na Fase 0. O prazo (entrega em 2026-12-09) pesou
-nas escolhas: o que é opcional fica para o fim.
+Decidida pelo grupo em 2026-12-03, a partir das opções levantadas na Fase 0. O que é opcional fica para o fim.
 
 | # | Decisão | Escolha | Por quê |
 |---|---|---|---|
@@ -142,7 +140,7 @@ Decisões tomadas ao escrever [`api.md`](api.md), [`banco.md`](banco.md) e os DD
 | `POST /alertas` faz upsert; o `PUT /alertas` da tarefa sai | o hub informa o alerta e depois o encerramento; o cuidador encerra por `/alertas/<id>/resolucao` |
 | DDLs com `IF NOT EXISTS`; o do PostgreSQL numa transação | podem rodar de novo sem erro; uma falha no meio não deixa o banco pela metade |
 | Arquivos `sql/api_postgres.sql` e `sql/controlador_sqlite.sql` | um por banco, como pede o enunciado; o nome diz de quem é o banco |
-| PostgreSQL 17 (`postgres:17-alpine`) | versão estável com suporte longo; a imagem 18 mudou o caminho do volume de dados, uma armadilha a evitar no prazo curto |
+| PostgreSQL 17 (`postgres:17-alpine`) | versão estável com suporte longo; a imagem 18 mudou o caminho do volume de dados, uma armadilha a evitar |
 | SQLite do controlador com `hub` (uma linha), `sensor`, `leitura` e `alerta`, com colunas de envio (outbox) | os dados a transmitir ficam inteiros no SQLite, como pede o enunciado; o envio é retomável |
 | uv com **um projeto** e um grupo de dependências por aplicação (`api`, `controlador`, `dev`), não um workspace | cada grupo vira o `requirements.txt` da pasta (`uv export --only-group`); mais simples que um workspace com pacotes |
 | Testes com pytest: DDL do SQLite em memória; DDL do PostgreSQL contra um banco real indicado por `TESTE_DATABASE_URL` (pulado sem ela), num schema temporário | o teste de integração não toca nos dados do banco e roda igual contra o PostgreSQL do Compose |
@@ -255,13 +253,13 @@ Decisões tomadas no porte das rotas e dos DAOs da tarefa para o psycopg 3.
 
 ## Melhorias (2026-12-08)
 
-Levantadas ao ligar este banco à central do projeto integrativo ([`pendencias.md`](pendencias.md)), feitas depois de
-a entrega estar pronta: primeiro numa branch à parte (`melhorias`), depois trazidas para a `main` antes da entrega.
+Levantadas ao ligar este banco à central do projeto integrativo ([`pendencias.md`](pendencias.md)), feitas primeiro
+numa branch à parte (`melhorias`) e depois trazidas para a `main`.
 
 | Decisão | Por quê |
 |---|---|
 | ~~Tudo numa branch à parte; a `main`, o relatório e os ZIPs ficam como entregues~~ (trocado em 2026-12-08) | o relatório descrevia o sistema entregue (MER gerado dos DDLs, 189 testes, rotas); mudar a `main` sem refazê-lo deixaria relatório e repositório divergentes |
-| Na `main` antes da entrega, com o relatório refeito (decisão do grupo, 2026-12-08) | o código atende a todos os requisitos do enunciado; com o relatório atualizado (MER com as 13 tabelas, figura com o painel, rotas, fluxo do controlador e verificação), repositório e PDF voltam a coincidir. Merge por fast-forward. Quem já tiver entregue um ZIP anterior reenvia |
+| Na `main`, com o relatório refeito (decisão do grupo, 2026-12-08) | o código atende a todos os requisitos do enunciado; com o relatório atualizado (MER com as 13 tabelas, figura com o painel, rotas, fluxo do controlador e verificação), repositório e PDF voltam a coincidir. Merge por fast-forward. Quem já tiver entregue um ZIP anterior reenvia |
 | Relatório em 5 páginas: a tabela de rotas pode quebrar entre páginas (`xltabular`) e os MERs ficam na seção deles (`[H]`, o do SQLite antes do do PostgreSQL) | com 22 linhas, a tabela não cabia no fim de uma página e transbordava; e, como ela ocupava a página seguinte inteira, os MERs flutuavam para depois da Verificação |
 | `alerta.detalhe` em `JSONB`, aceitando objeto ou texto | o hub do projeto manda um objeto (`{"a2", "prob"}` na queda); em `JSONB` a P(queda) é consultável direto. O texto continua aceito, para clientes antigos |
 | Estado `reconhecido` só pela API; o hub continua com ativo, resolvido e cancelado | é o protocolo do projeto: o hub não sabe de cuidador. Reenviar `ativo` de um alerta reconhecido não muda nada |
