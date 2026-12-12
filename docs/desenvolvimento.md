@@ -155,6 +155,7 @@ As outras podem ficar em branco; aí valem os padrões:
 | `RETENCAO_FILA_DIAS` | 7 | dias que o enviado fica no SQLite do controlador antes do expurgo (0: nunca) |
 | `RETENCAO_LEITURAS_DIAS` | 90 | dias que as leituras ficam no PostgreSQL; as mais antigas são apagadas na partida da API e pelo contêiner `expurgo` (vazio no ambiente da API: nunca) |
 | `INTERVALO_EXPURGO_HORAS` | 24 | horas (inteiras) entre duas rodadas do contêiner `expurgo` |
+| `LIMITE_FALHAS_CHAVE` | 20 | chaves erradas por minuto, por IP, antes de a API responder 429 a esse IP (0: sem limite; vazio no ambiente da API: sem limite) |
 | `FUSO_HORARIO` | `America/Sao_Paulo` | fuso da ILPI: o dia do histórico de quarto e dos ocupantes; e os horários do painel |
 ```
 Copy-Item .env-example .env

@@ -87,6 +87,31 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ## Diário
 
+### 2026-12-11 — Limite de tentativas com chave errada
+
+- **Objetivo:** proteger a chave de API contra força bruta. Ela é a única autenticação, e não havia limite de
+  tentativas.
+- **Feito:**
+  - `autenticacao.py`: a classe `LimiteDeFalhas` conta, por IP, os 401 do último minuto (janela deslizante num
+    `deque`, com trava para o servidor de desenvolvimento, que usa threads, e limpeza dos IPs antigos). Passando do
+    limite, o `before_request` responde 429 com `Retry-After` antes de conferir a chave, então nem a chave certa
+    entra até a janela passar. O bloqueio gera um aviso no log, uma vez. O `/saude` continua de fora;
+  - `criar_app(limite_falhas=…)` e a variável `LIMITE_FALHAS_CHAVE` (vazia ou 0: sem limite; inválida: a API não
+    sobe). No Compose, 20. Fora dele, desligado, porque os testes de permissão erram a chave centenas de vezes;
+  - `api/tests/test_limite_falhas.py` (15 testes, no PC, com relógio falso);
+  - docs: `api.md` (429 nos códigos e na autenticação), README, `decisoes.md`, `desenvolvimento.md`,
+    `.env-example`.
+- **Verificado:**
+  - testes: 166 no PC; com o PostgreSQL, 252 de 253. A falha (`test_admissao_confere_vaga_e_abre_estadia`) não vem
+    desta mudança: o teste compara a data de entrada, no fuso da ILPI, com a data em UTC, e quebra entre 21 h e
+    meia-noite de Brasília. `ruff check` limpo;
+  - erro plantado: o bloqueio deixando passar a chave certa. Pego por 2 testes;
+  - gunicorn com `LIMITE_FALHAS_CHAVE=20`, contra um PostgreSQL com o DDL: 20 vezes 401, a 21ª 429 com
+    `Retry-After: 60`; a chave certa, logo depois, 429; o `/saude` 200;
+  - a coleção do Postman espera 401 em 5 requisições e a demonstração em 3: as duas ficam abaixo do limite;
+  - não verificado aqui: a pilha completa no Compose (as imagens do Docker Hub não estavam acessíveis). Antes do
+    merge, rodar `python subir.py`, `python demonstrar.py` e `python testar_postman.py`.
+
 ### 2026-12-11 — Retenção das leituras agendada
 
 - **Objetivo:** o item de Futuro "retenção agendada". O `flask expurgar` só rodava na partida da API, então uma API

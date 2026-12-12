@@ -7,8 +7,9 @@ sobe com "servidor:criar_app()"; cada worker cria a sua.
 
 Configuração por variáveis de ambiente: API_KEY (obrigatória), API_KEY_CONTROLADOR e API_KEY_CONSULTA (opcionais;
 papéis em autenticacao.py), POSTGRES_HOST/PORT/DB/USER/PASSWORD, FUSO_HORARIO (o dia do histórico de quarto;
-padrão America/Sao_Paulo) e RETENCAO_LEITURAS_DIAS (para o `flask expurgar`; vazio: guarda tudo). Os testes passam
-as chaves, a conexão e o fuso como argumentos.
+padrão America/Sao_Paulo), RETENCAO_LEITURAS_DIAS (para o `flask expurgar`; vazio: guarda tudo) e LIMITE_FALHAS_CHAVE
+(chaves erradas por minuto, por IP, antes do 429; vazio ou 0: sem limite). Os testes passam as chaves, a conexão, o
+fuso e o limite como argumentos.
 """
 
 import logging
@@ -43,11 +44,25 @@ def _fuso(fuso: str | None) -> str:
     return nome
 
 
+def _limite_falhas(limite: int | None) -> int:
+    """O limite de chaves erradas por minuto (argumento ou LIMITE_FALHAS_CHAVE), conferido na partida."""
+    if limite is not None:
+        return limite
+    texto = os.environ.get("LIMITE_FALHAS_CHAVE", "").strip()
+    if not texto:
+        return 0
+    if not texto.isdigit():
+        raise RuntimeError(f"LIMITE_FALHAS_CHAVE inválido: {texto!r} (um inteiro; 0 desliga)")
+    return int(texto)
+
+
 def criar_app(api_key: str | None = None, conninfo: str | None = None,
-              chaves: dict[str, str] | None = None, fuso: str | None = None) -> Flask:
+              chaves: dict[str, str] | None = None, fuso: str | None = None,
+              limite_falhas: int | None = None) -> Flask:
     """
     `api_key`: só a chave de administração (atalho dos testes). `chaves`: papel → chave (autenticacao.VARIAVEIS).
     Sem nenhum dos dois, as chaves vêm das variáveis de ambiente. `fuso`: o da ILPI (padrão: FUSO_HORARIO).
+    `limite_falhas`: chaves erradas por minuto, por IP, antes do 429 (padrão: LIMITE_FALHAS_CHAVE; 0: sem limite).
     """
     app = Flask(__name__)
     app.json = ProvedorJSON(app)
@@ -57,7 +72,7 @@ def criar_app(api_key: str | None = None, conninfo: str | None = None,
 
     if chaves is None:
         chaves = {autenticacao.ADMINISTRACAO: api_key} if api_key is not None else _chaves_do_ambiente()
-    autenticacao.registrar(app, chaves)
+    autenticacao.registrar(app, chaves, _limite_falhas(limite_falhas))
     app.extensions["pool"] = banco.criar_pool(conninfo or banco.conninfo_do_ambiente())
     erros.registrar(app)
 

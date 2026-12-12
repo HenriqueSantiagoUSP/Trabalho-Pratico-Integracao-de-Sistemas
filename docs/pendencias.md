@@ -48,6 +48,10 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
 
 ## Concluído
 
+- [x] **2026-12-11 — Limite de tentativas com chave errada** (429). Um IP que erra a chave `LIMITE_FALHAS_CHAVE`
+  vezes num minuto (20 no Compose) recebe 429 até a janela passar. Verificado: 15 testes novos no PC; erro plantado
+  pego (o bloqueio deixando a chave certa passar); o gunicorn com o limite em 20: 20 vezes 401, a 21ª 429 com
+  `Retry-After`, a chave certa também 429 e o `/saude` 200. Detalhes em `estado.md`.
 - [x] **2026-12-11 — Retenção das leituras agendada** (contêiner `expurgo`). O `flask expurgar` roda na partida da
   API e, depois, a cada `INTERVALO_EXPURGO_HORAS` (24 no Compose). Verificado: `docker compose config` com o serviço
   novo; o laço do contêiner com o `$$` do Compose, a falha do comando sem derrubar o laço e o `docker stop` imediato

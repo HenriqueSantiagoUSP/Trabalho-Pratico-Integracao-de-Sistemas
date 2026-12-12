@@ -33,7 +33,8 @@ A API exige o cabeçalho `X-API-Key` em toda rota, menos `GET /saude`. Cada chav
 | controlador | `API_KEY_CONTROLADOR` | só enviar (leituras, alertas, estado dos dispositivos) |
 | consulta | `API_KEY_CONSULTA` | só ler (`GET`), menos a lista de chaves |
 
-Sem chave ou com chave errada: 401. Chave válida sem permissão para a operação: 403. Além das três do `.env`, a
+Sem chave ou com chave errada: 401. Chave válida sem permissão para a operação: 403. Errar a chave 20 vezes num
+minuto bloqueia o IP com 429 até o minuto passar (`LIMITE_FALHAS_CHAVE`), contra a força bruta. Além das três do `.env`, a
 administração cria **chaves por dispositivo** (`POST /chaves`), que podem ser revogadas; a de um hub só envia dados
 do próprio quarto.
 
