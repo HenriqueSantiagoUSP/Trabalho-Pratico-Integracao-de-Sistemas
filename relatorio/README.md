@@ -11,7 +11,6 @@ virou um requisito verificável em [`docs/requisitos.md`](../docs/requisitos.md)
 | Disciplina | 0323225 – Fundamentos de Software e Arquitetura (Departamento de Engenharia de Sistemas Eletrônicos, PSI, Escola Politécnica da USP) |
 | Trabalho | Trabalho Prático – Integração de Sistemas |
 | Turma | Piloto A (do padrão de nome do PDF) |
-| Prazo | **quarta, 2026-12-09** |
 | Entrega | e-Disciplinas, individual (ZIP por aluno) |
 | Repositório | https://github.com/HenriqueSantiagoUSP/Trabalho-Pratico-Integracao-de-Sistemas |
 

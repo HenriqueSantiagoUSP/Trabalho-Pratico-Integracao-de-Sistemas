@@ -4,19 +4,16 @@
 - o que foi feito vai para [Concluído](#concluído), marcado, com a data e como foi verificado;
 - o que surgiu entra na seção certa.
 
-O plano por fases e o calendário estão em [`roadmap.md`](roadmap.md), e a fase atual e o diário em
-[`estado.md`](estado.md).
+A fase atual e o diário estão em [`estado.md`](estado.md).
 
 Um item só sai daqui quando o critério dele foi cumprido. Se ele pede ponta a ponta, o pytest não basta.
-
-**Entrega: quarta, 2026-12-09.**
 
 ## Entregas da disciplina
 
 Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); rastreabilidade em
 [`requisitos.md`](requisitos.md).
 
-- [ ] **Enviar o ZIP no e-Disciplinas, cada integrante o seu**, até quarta, 2026-12-09. Os três estão em `entrega/`
+- [ ] **Enviar o ZIP no e-Disciplinas, cada integrante o seu**. Os três estão em `entrega/`
   (fora do git): `Dimitri_Garcia.zip`, `Henrique_Guimaraes_Margarido.zip`, `Henrique_Santiago.zip`.
   - Antes, conferir o nome completo de cada um (o enunciado pede `Nome_Completo_Do_Aluno.zip`) e renomear, se
     preciso.
@@ -110,8 +107,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
     `testar_postman.py` na raiz.
   - Verificado: tudo passando contra o Compose; erro plantado pego (3 falhas de 403); sem sobras no banco.
 - [x] **2026-12-04 — Pasta `aulas/` fora do GitHub.**
-  - O índice dos slides deixou de ser versionado (a pasta inteira está no `.gitignore`); `desenvolvimento.md` e
-    `roadmap.md` citam as aulas sem link.
+  - O índice dos slides deixou de ser versionado (a pasta inteira está no `.gitignore`); `desenvolvimento.md`
+    cita as aulas sem link.
   - Verificado: `git ls-files` sem `aulas/`; links relativos dos `.md` versionados conferidos por script; testes
     passando; clone do GitHub sem a pasta.
 - [x] **2026-12-04 — Fase 7 (preparação): GitHub, PDF e ZIPs.**
@@ -180,8 +177,8 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
     - o HTTPie do host monta o corpo de `POST /leituras` igual ao contrato (`--offline`);
     - `ruff check` limpo.
 - [x] **2026-12-03 — Decisões D1–D9** fechadas, com as recomendações
-  ([`decisoes.md`](decisoes.md#abordagem-2026-12-03)); prazo (2026-12-09) e NUSP do Dimitri (16862224)
-  confirmados.
+  ([`decisoes.md`](decisoes.md#abordagem-2026-12-03)); NUSP do Dimitri (16862224)
+  confirmado.
 - [x] **2026-12-03 — Fase 0: estrutura do repositório e documentação.**
   - Git (`main`, identidade noreply), `.gitignore`, `.gitattributes`, `README.md`, `docs/`, índices
     de `relatorio/` e `aulas/`; `enunciado.pdf` levado para `relatorio/`.

@@ -216,6 +216,5 @@ no ambiente. O ambiente versionado fica com as chaves em branco, como o `.env-ex
 - [`docs/decisoes.md`](docs/decisoes.md): decisões e o porquê de cada uma.
 - [`docs/requisitos.md`](docs/requisitos.md): o enunciado como lista verificável.
 - [`docs/estado.md`](docs/estado.md) e [`docs/pendencias.md`](docs/pendencias.md): em que etapa estamos e o que falta.
-- [`docs/roadmap.md`](docs/roadmap.md) e [`docs/desenvolvimento.md`](docs/desenvolvimento.md): o plano e como o grupo
-  trabalha.
+- [`docs/desenvolvimento.md`](docs/desenvolvimento.md): como o grupo trabalha.
 - [`relatorio/README.md`](relatorio/README.md): enunciado, entrega e equipe.

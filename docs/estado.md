@@ -1,7 +1,6 @@
 # Estado do trabalho
 
-**O único lugar que diz em que etapa estamos.** O plano está em [`roadmap.md`](roadmap.md) e o que falta em
-[`pendencias.md`](pendencias.md); aqui fica o que já foi feito e **como foi verificado**. Atualize ao fim de cada
+**O único lugar que diz em que etapa estamos.** O que falta está em [`pendencias.md`](pendencias.md); aqui fica o que já foi feito e **como foi verificado**. Atualize ao fim de cada
 tarefa, com uma entrada no diário (a mais nova no topo).
 
 Níveis de verificação usados abaixo:
@@ -66,10 +65,8 @@ leituras se acumulam e chegam todas, sem duplicata, quando ela volta. Rotas pron
 **Fase 1 concluída (2026-12-03):** abordagem decidida (D1–D9), contrato da API, MER dos dois bancos
 ([`banco.md`](banco.md)), DDLs em `sql/` testados e esqueleto uv.
 
-**Entrega: quarta, 2026-12-09** (calendário em [`roadmap.md`](roadmap.md#calendário-até-a-entrega)).
-
 **Próximo passo:** só o envio. Cada integrante envia no e-Disciplinas o seu ZIP, que está em `entrega/` (fora do
-git), até quarta, 2026-12-09. Antes, confirmar o nome completo no nome do ZIP. Se o grupo mudar algo depois da
+git). Antes, confirmar o nome completo no nome do ZIP. Se o grupo mudar algo depois da
 revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md)).
 
 ## Situação por fase
@@ -137,6 +134,11 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
     merge, rodar `python subir.py` e conferir `docker compose logs expurgo`.
 - **Falta:** exportar de novo `relatorio/figuras/arquitetura.png` com o contêiner novo
   (`relatorio/exportar_figura.py`). O relatório entregue não muda.
+- **Revisão do PR (Henrique, 2026-12-12):** o intervalo não era conferido. Com 0, o laço rodava `flask expurgar` sem
+  pausa; com `1.5` ou `12h`, o `sh` recusava a conta, o contêiner saía e o `restart` o reiniciava sem parar. Agora
+  vazio ou não inteiro sai com uma mensagem, e 0 desliga (`exec sleep infinity`, porque com `restart:
+  unless-stopped` até um `exit 0` reiniciaria). Corrigido também o comentário de `RETENCAO_LEITURAS_DIAS` no
+  serviço (vazio no `.env` vira 90, não "não apaga nada"). Verificado com 0, 00, 24, 1.5, 12h, -1 e vazio.
 
 ### 2026-12-09 — Coleção do Postman também sem o Postman CLI
 
@@ -157,7 +159,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ### 2026-12-08 — Melhorias na `main`; relatório, PDF e ZIPs refeitos
 
-- **Objetivo:** levar as melhorias da branch `melhorias` para a `main` antes da entrega e deixar o relatório e os
+- **Objetivo:** levar as melhorias da branch `melhorias` para a `main` e deixar o relatório e os
   ZIPs coerentes com o sistema novo (decisão do grupo).
 - **Feito:**
   - merge por fast-forward da `melhorias` na `main`;
@@ -218,7 +220,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 
 ### 2026-12-08 — Correções levantadas na integração com o projeto integrativo
 
-- **Objetivo:** avaliar as melhorias registradas em 2026-12-07 e corrigir antes da entrega as que são defeito do
+- **Objetivo:** avaliar as melhorias registradas em 2026-12-07 e corrigir já as que são defeito do
   trabalho atual. As outras continuam em Futuro, em [`pendencias.md`](pendencias.md).
 - **Feito:**
   - `api.md`: a resolução de alerta passou para o papel de administração na visão geral das rotas (a chave de
@@ -247,7 +249,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 ### 2026-12-07 — Pendências: o que a integração com o projeto integrativo mostrou
 
 - **Objetivo:** registrar aqui as melhorias que apareceram ao ligar este banco à central do projeto integrativo,
-  para fazê-las depois da entrega.
+  para fazê-las depois.
 - **Feito:**
   - `pendencias.md`: em Futuro, as melhorias do modelo (`detalhe` em `JSONB`, estado "reconhecido" e auditoria,
     dia local no histórico, estado do hub e da pulseira, retenção das leituras), da API (filtro `id_origem`), da
@@ -301,7 +303,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   versionado.
 - **Feito:**
   - `aulas/` inteira no `.gitignore`; o índice saiu do git e continua só no disco;
-  - `desenvolvimento.md` e `roadmap.md` citam as aulas sem link; a decisão antiga foi riscada em `decisoes.md`;
+  - `desenvolvimento.md` cita as aulas sem link; a decisão antiga foi riscada em `decisoes.md`;
   - o relatório não citava a pasta: o PDF e os ZIPs não mudam.
 - **Verificado:** `git ls-files` sem `aulas/`; links relativos dos `.md` versionados apontando para arquivos
   versionados (script); testes passando; clone do GitHub sem a pasta.
@@ -556,7 +558,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
 - **Decidido:**
   - D1–D9 com as recomendações da Fase 0 ([`decisoes.md`](decisoes.md#abordagem-2026-12-03));
   - D8: relatório em LaTeX e diagramas em Mermaid;
-  - prazo de entrega: quarta, 2026-12-09; NUSP do Dimitri: 16862224.
+  - NUSP do Dimitri: 16862224.
 - **Feito:**
   - [`api.md`](api.md): convenções, autenticação, ingestão idempotente (`POST /leituras`, `POST /alertas` com
     upsert), consultas, CRUD do porte da tarefa, relatórios;
@@ -567,8 +569,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   - `pyproject.toml` com um grupo por aplicação, `uv.lock` (Python 3.12.16), `api/requirements.txt` e
     `controlador/requirements.txt` exportados;
   - `tests/test_sql_sqlite.py` e `tests/test_sql_postgres.py`;
-  - [`roadmap.md`](roadmap.md) com o calendário até a entrega e a ordem de corte; decisões da Fase 1 em
-    [`decisoes.md`](decisoes.md#modelo-de-dados-e-contrato-fase-1-2026-12-03).
+  - decisões da Fase 1 em [`decisoes.md`](decisoes.md#modelo-de-dados-e-contrato-fase-1-2026-12-03).
 - **Verificado:**
   - testes no PC: `uv run pytest`, 22 testes do SQLite passando (os 19 do PostgreSQL pulados sem banco);
   - integração: com um `postgres:17-alpine` descartável na 5433, os 41 testes passam;
@@ -601,7 +602,7 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
     reaproveitável, plano de migração) e dos 17 slides (padrões de Flask, API Key, DAO e Docker);
   - `git init` (branch `main`, identidade local noreply, `core.autocrlf=false`);
   - `.gitignore` e `.gitattributes`;
-  - `README.md`, `docs/` (estado, pendências, roadmap, decisões, requisitos, arquitetura, desenvolvimento);
+  - `README.md`, `docs/` (estado, pendências, decisões, requisitos, arquitetura, desenvolvimento);
   - índices de `relatorio/` e `aulas/`;
   - `enunciado.pdf` levado da raiz para `relatorio/`. Ele estava aberto em outro programa e não pôde ser movido;
     foi copiado (cópia conferida com `cmp`) e o da raiz foi apagado quando o programa o liberou.

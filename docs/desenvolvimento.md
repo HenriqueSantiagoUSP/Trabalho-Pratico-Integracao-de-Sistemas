@@ -5,7 +5,7 @@ Como o grupo trabalha neste repositório: regras de documentação, git, ambient
 
 ## Como trabalhamos
 
-- **Documentação nunca atrás do código.** Mudou algo em relação ao plano (roadmap, arquitetura, contrato, esquema,
+- **Documentação nunca atrás do código.** Mudou algo em relação ao plano (arquitetura, contrato, esquema,
   requisitos)? Atualize na mesma tarefa todos os documentos afetados e registre a mudança e o porquê em
   [`decisoes.md`](decisoes.md).
 - **Registro de etapa:** [`estado.md`](estado.md) é o único lugar que diz em que fase o trabalho está. Ao fim de cada
@@ -154,7 +154,7 @@ As outras podem ficar em branco; aí valem os padrões:
 | `ENVIO_EM_LOTE` | 1 | 1: as leituras da rodada numa requisição só (`POST /leituras/lote`); 0: uma por requisição |
 | `RETENCAO_FILA_DIAS` | 7 | dias que o enviado fica no SQLite do controlador antes do expurgo (0: nunca) |
 | `RETENCAO_LEITURAS_DIAS` | 90 | dias que as leituras ficam no PostgreSQL; as mais antigas são apagadas na partida da API e pelo contêiner `expurgo` (vazio no ambiente da API: nunca) |
-| `INTERVALO_EXPURGO_HORAS` | 24 | horas (inteiras) entre duas rodadas do contêiner `expurgo` |
+| `INTERVALO_EXPURGO_HORAS` | 24 | horas (inteiras) entre duas rodadas do contêiner `expurgo`; 0: desliga o expurgo agendado (a API ainda expurga na partida). Valor que não é inteiro derruba o contêiner com uma mensagem |
 | `LIMITE_FALHAS_CHAVE` | 20 | chaves erradas por minuto, por IP, antes de a API responder 429 a esse IP (0: sem limite; vazio no ambiente da API: sem limite) |
 | `FUSO_HORARIO` | `America/Sao_Paulo` | fuso da ILPI: o dia do histórico de quarto e dos ocupantes; e os horários do painel |
 ```

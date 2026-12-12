@@ -2,8 +2,7 @@
 
 Rastreabilidade do enunciado ([`relatorio/enunciado.pdf`](../relatorio/enunciado.pdf)): cada exigência vira um
 requisito com **como verificar** e **situação**. Antes de fechar uma fase ou preparar a entrega, confira esta lista;
-na entrega, todos os RE têm de estar *atendidos*. A fase em que cada um é feito está em [`roadmap.md`](roadmap.md),
-e o que falta em [`pendencias.md`](pendencias.md).
+na entrega, todos os RE têm de estar *atendidos*. O que falta está em [`pendencias.md`](pendencias.md).
 
 Situação: *pendente*, *parcial*, *atendido (data; como foi verificado)*, *em aberto* (depende de decisão).
 
