@@ -10,7 +10,8 @@ Como o sistema se organiza: componentes, contêineres, interfaces, protocolos e 
 > rotas de [`api.md`](api.md) estão testadas: consultas, cadastro, resolução de alertas e relatórios. Desde
 > 2026-12-08, também testados ponta a ponta, com e sem TLS: o painel de leitura (quinto contêiner), o estado do hub
 > e da pulseira, o envio em lote, o reconhecimento e o atendimento com auditoria, as chaves por dispositivo e o
-> expurgo da fila. A figura do relatório é exportada do diagrama abaixo.
+> expurgo da fila. Desde 2026-12-12, também o contêiner `expurgo` (o sexto: retenção agendada das leituras) e o
+> 429 depois de chaves erradas demais. A figura do relatório é exportada do diagrama abaixo.
 
 ## Visão geral
 

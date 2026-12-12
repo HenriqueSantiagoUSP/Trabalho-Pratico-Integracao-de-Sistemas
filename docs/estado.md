@@ -122,6 +122,19 @@ revisão, gerar de novo o PDF e os três ZIPs ([`pendencias.md`](pendencias.md))
   - nenhum segredo do `.env` nos logs das duas pilhas;
   - relatório: 5 páginas, nenhuma caixa estourando a margem, cada página conferida como imagem; o PDF sem
     caminhos locais; o mesmo PDF (mesmo SHA-256) nos três ZIPs.
+- **Conferência geral, depois do relatório refeito:**
+  - docs, README e índice da entrega comparados com o código (variáveis do `.env-example`, do Compose e de
+    `desenvolvimento.md`; números do relatório; listas de contêineres); acertados o índice da entrega, a situação
+    no topo de `arquitetura.md` e o 429 no README. Links relativos e âncoras dos `.md`: nenhum quebrado;
+  - ZIPs: só os três, cada um com o `.env` (os nomes do `.env-example`, as obrigatórias preenchidas, o mesmo nos
+    três) e o PDF igual ao do repositório;
+  - reprodução limpa: clone novo, com o `.env` tirado do ZIP e o Python da máquina, só os passos do README:
+    `subir.py` com os 6 contêineres; `demonstrar.py` 25 de 25; Postman 104 requisições e 306 asserções;
+    `conferir.py` confere; 254 testes com o PostgreSQL; o painel responde; nenhum segredo nos logs;
+  - achado: o controlador trata um 429 como "outro 4xx" e marca o item como `rejeitada` (não reenvia), quando
+    deveria mantê-lo pendente e tentar depois. Só acontece com uma chave errada no controlador e rodadas rápidas
+    (mais de 20 erros por minuto em cada processo da API), mas aí os itens recusados com 429 se perdem. Anotado
+    em `pendencias.md`.
 
 ### 2026-12-11 — Limite de tentativas com chave errada
 

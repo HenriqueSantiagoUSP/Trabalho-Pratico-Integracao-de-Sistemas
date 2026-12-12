@@ -21,6 +21,14 @@ Pedidos e nomes de arquivo em [`relatorio/README.md`](../relatorio/README.md); r
     quem já tiver entregue um ZIP anterior precisa reenviar, para os três terem o mesmo PDF.
   - Cada ZIP tem o `.env` e o mesmo PDF (`Trabalho_Pratico_Fundamentos_Piloto_A_16862224_5797753_16872729.pdf`), que não pode ser alterado depois de um integrante entregar.
 
+## Correções
+
+- [ ] **Controlador: 429 tratado como rejeição** (`controlador/hub/envio.py`, `interpretar` e
+  `resultados_do_lote`). Um 429 cai em "outros 4xx" e o item vira `rejeitada`, sem reenvio. Deveria continuar
+  pendente, com a espera crescente, como o 5xx. Só aparece com uma chave errada no controlador e rodadas rápidas,
+  mas aí os itens recusados com 429 se perdem. Corrigir com teste, e citar o 429 no fluxo de `arquitetura.md` e do
+  relatório (passo 4).
+
 ## Revisão do grupo
 
 - [ ] **Revisar o relatório, o contrato** ([`api.md`](api.md)) **e o modelo** ([`banco.md`](banco.md)). Se algo mudar,
